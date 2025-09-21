@@ -11,7 +11,7 @@ export interface Site {
   id: string
   ownerId: string
   nickname: string
-  template: "simple-v1" | "mei-hoff-v1" | "lawyer-v1" | "law-firm-v1" | "content-creator-v1" // Added content-creator-v1 to template types
+  template: "mei-hoff-v1" | "lawyer-v1" | "law-firm-v1" | "content-creator-v1" // Removed simple-v1 from template types
   status: "draft" | "published" | "paused"
   data: {
     name: string
@@ -526,7 +526,7 @@ class SimulateDB {
     const site = this.createSite({
       ownerId: user.id,
       nickname: "demo-negocio",
-      template: "simple-v1",
+      template: "mei-hoff-v1",
       status: "published",
       data: {
         name: "Mi Negocio Demo",

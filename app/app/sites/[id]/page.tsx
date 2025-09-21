@@ -207,7 +207,7 @@ function SiteOverviewContent() {
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Plantilla</label>
-                    <p className="text-sm">Simple v1</p>
+                    <p className="text-sm">{site.template}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Creado</label>

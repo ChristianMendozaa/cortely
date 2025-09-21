@@ -16,7 +16,6 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowLeft,
-  Smartphone,
   Building,
   Phone,
   Instagram,
@@ -59,7 +58,7 @@ function OnboardingContent() {
   const [formData, setFormData] = useState({
     plan: "page" as "page" | "page+chatbot" | "custom",
     nickname: "",
-    template: "simple-v1" as "simple-v1" | "mei-hoff-v1" | "lawyer-v1" | "law-firm-v1" | "content-creator-v1",
+    template: "mei-hoff-v1" as "mei-hoff-v1" | "lawyer-v1" | "law-firm-v1" | "content-creator-v1", // Changed default from simple-v1 to mei-hoff-v1
     businessName: "",
     description: "",
     whatsapp: "",
@@ -484,35 +483,6 @@ function OnboardingContent() {
                 </div>
 
                 <div className="grid gap-4">
-                  <div
-                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                      formData.template === "simple-v1"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                    onClick={() => setFormData({ ...formData, template: "simple-v1" })}
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center">
-                        <Smartphone className="w-8 h-8 text-muted-foreground" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="font-semibold">Simple v1</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Diseño limpio y profesional, optimizado para móviles
-                        </p>
-                        <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                          <span>✓ Responsive</span>
-                          <span>✓ WhatsApp integrado</span>
-                          <span>✓ Editor visual</span>
-                        </div>
-                      </div>
-                      <div className="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center">
-                        {formData.template === "simple-v1" && <div className="w-3 h-3 bg-primary rounded-full" />}
-                      </div>
-                    </div>
-                  </div>
-
                   <div
                     className={`border rounded-lg p-4 cursor-pointer transition-colors ${
                       formData.template === "mei-hoff-v1"

@@ -9,11 +9,11 @@ INSERT INTO users (id, name, email, avatar, nickname, created_at, updated_at) VA
 
 -- Create sample sites
 INSERT INTO sites (id, owner_id, nickname, template, status, data, created_at, updated_at) VALUES
-('site-1', 'user-1', 'restaurante-maria', 'simple-v1', 'published', 
+('site-1', 'user-1', 'restaurante-maria', 'mei-hoff-v1', 'published', 
 '{"name": "Restaurante María", "description": "Comida casera y deliciosa en el corazón de la ciudad", "whatsapp": "+52 555 123 4567", "social": {"instagram": "@restaurante_maria", "facebook": "restaurantemaria", "twitter": ""}, "content": {"hero": {"title": "Bienvenido a Restaurante María", "subtitle": "Comida casera y deliciosa en el corazón de la ciudad", "ctaText": "Hacer Reservación", "ctaWhatsapp": "+52 555 123 4567"}, "about": {"title": "Nuestra Historia", "content": "Desde 1995, Restaurante María ha sido el lugar favorito de las familias para disfrutar de auténtica comida casera. Nuestras recetas tradicionales y el ambiente acogedor nos convierten en tu segunda casa."}, "services": {"title": "Nuestro Menú", "items": [{"id": "1", "title": "Comida Corrida", "description": "Menú completo con sopa, guisado, arroz y postre", "price": "$85"}, {"id": "2", "title": "Platillos a la Carta", "description": "Especialidades de la casa preparadas al momento", "price": "$120"}]}, "contact": {"title": "Visítanos", "whatsapp": "+52 555 123 4567", "email": "maria@example.com"}}}',
 '2024-01-15T11:00:00Z', '2024-01-15T11:00:00Z'),
 
-('site-2', 'user-2', 'taller-carlos', 'simple-v1', 'draft',
+('site-2', 'user-2', 'taller-carlos', 'mei-hoff-v1', 'draft',
 '{"name": "Taller Mecánico Carlos", "description": "Servicio automotriz profesional y confiable", "whatsapp": "+52 555 987 6543", "social": {"instagram": "@taller_carlos", "facebook": "tallercarlos", "twitter": ""}, "content": {"hero": {"title": "Taller Mecánico Carlos", "subtitle": "Servicio automotriz profesional y confiable", "ctaText": "Solicitar Cotización", "ctaWhatsapp": "+52 555 987 6543"}, "about": {"title": "Experiencia y Confianza", "content": "Con más de 20 años de experiencia en el sector automotriz, ofrecemos servicios de calidad para mantener tu vehículo en perfectas condiciones."}, "services": {"title": "Nuestros Servicios", "items": [{"id": "1", "title": "Mantenimiento Preventivo", "description": "Cambio de aceite, filtros y revisión general", "price": "$450"}, {"id": "2", "title": "Reparaciones Mayores", "description": "Motor, transmisión y sistemas eléctricos", "price": "Cotización"}]}, "contact": {"title": "Contáctanos", "whatsapp": "+52 555 987 6543", "email": "carlos@example.com"}}}',
 '2024-01-20T15:00:00Z', '2024-01-20T15:00:00Z');
 

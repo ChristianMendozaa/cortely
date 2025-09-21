@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
-import { SimpleV1Template } from "@/components/templates/simple-v1"
 import MeiHoffTemplate from "@/components/templates/mei-hoff-v1" // Added Mei Hoff template import
 import { LawyerV1Template } from "@/components/templates/lawyer-v1" // Importando plantilla de abogado para vista pública
 import { LawFirmV1Template } from "@/components/templates/law-firm-v1" // Importando plantilla de firma de abogados para vista pública
@@ -63,9 +62,8 @@ export default function PublicSitePage() {
         return <LawFirmV1Template site={site} />
       case "content-creator-v1": // Added case for content creator template
         return <ContentCreatorTemplate site={site} />
-      case "simple-v1":
       default:
-        return <SimpleV1Template site={site} />
+        return <MeiHoffTemplate />
     }
   }
 

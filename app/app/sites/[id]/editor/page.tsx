@@ -13,7 +13,6 @@ import { AuthGuard } from "@/components/auth-guard"
 import { useAuthStore } from "@/lib/auth-store"
 import { useSitesStore } from "@/lib/sites-store"
 import { useSubscriptionStore } from "@/lib/subscription-store"
-import { SimpleV1Template } from "@/components/templates/simple-v1"
 import { MeiHoffV1Template } from "@/components/templates/mei-hoff-v1"
 import { LawyerV1Template } from "@/components/templates/lawyer-v1" // Importando nueva plantilla de abogado
 import { LawFirmV1Template } from "@/components/templates/law-firm-v1" // Importando nueva plantilla de firma de abogados
@@ -132,8 +131,6 @@ function TemplateRenderer({
   console.log("[v0] Rendering template:", site.template)
 
   switch (site.template) {
-    case "simple-v1":
-      return <SimpleV1Template site={site} isEditing={isEditing} onUpdate={onUpdate} />
     case "mei-hoff-v1":
       return <MeiHoffV1Template site={site} isEditing={isEditing} onUpdate={onUpdate} />
     case "lawyer-v1": // Agregando caso para plantilla de abogado
@@ -143,8 +140,8 @@ function TemplateRenderer({
     case "content-creator-v1": // Added case for content creator template
       return <ContentCreatorTemplate site={site} isEditing={isEditing} onUpdate={onUpdate} />
     default:
-      console.log("[v0] Unknown template type, falling back to simple-v1:", site.template)
-      return <SimpleV1Template site={site} isEditing={isEditing} onUpdate={onUpdate} />
+      console.log("[v0] Unknown template type, falling back to mei-hoff-v1:", site.template)
+      return <MeiHoffV1Template site={site} isEditing={isEditing} onUpdate={onUpdate} />
   }
 }
 
