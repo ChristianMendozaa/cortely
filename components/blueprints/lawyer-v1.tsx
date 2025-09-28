@@ -343,7 +343,6 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
     return /^https?:\/\//i.test(value) ? value : `${IMG_BASE}/${value}`;
   };
 
-  // Merge site data with default data
   const data = {
     ...defaultLawyerData,
     content: {

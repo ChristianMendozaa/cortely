@@ -8,74 +8,81 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { EditModal } from "@/components/ui/edit-modal"
 import type { Site } from "@/lib/simulate-db"
+import type { ListField } from "@/components/ui/edit-modal"
 
 // Icons
 const ScaleIcon = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-5v.01M12 2l-6 2v.01M18 4v.01"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-5v.01M12 2l-6 2v.01M18 4v.01" />
   </svg>
 )
 const BuildingIcon = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
   </svg>
 )
 const UsersIcon = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
   </svg>
 )
 const ShieldIcon = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
   </svg>
 )
 const CalculatorIcon = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zm2 8h2m2 0h2m-6 4h2m2 0h2"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zm2 8h2m2 0h2m-6 4h2m2 0h2" />
   </svg>
 )
 const HeartIcon = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 116.364 6.364L12 21l-7.682-7.682a4.5 4.5 0 010-6.364z"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 116.364 6.364L12 21l-7.682-7.682a4.5 4.5 0 010-6.364z" />
   </svg>
 )
 const TrophyIcon = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
   </svg>
 )
 const PhoneIcon = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
   </svg>
 )
 const MailIcon = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
   </svg>
 )
 const MapPinIcon = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
   </svg>
 )
 const StarIcon = () => (
   <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
   </svg>
 )
 const EditIcon = () => (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
   </svg>
 )
 const ChevronDownIcon = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7"/>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
   </svg>
 )
+
+// util: ids para listas que no lo traigan
+const genId = () => Math.random().toString(36).slice(2, 10)
+
+// íconos permitidos para Áreas
+const allowedIcons = ["scale", "building", "users", "shield", "calculator", "heart"] as const
 
 interface LawFirmV1Props {
   site: Site
@@ -235,46 +242,69 @@ const iconMap: Record<string, React.FC> = {
 }
 
 export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirmV1Props) {
-  const [editModal, setEditModal] = useState<{ isOpen: boolean; type: string; field: string; value: any; title: string }>({
+  const [editModal, setEditModal] = useState<{
+    isOpen: boolean
+    type: string
+    field: string
+    value: any
+    title: string
+    listSchema?: { fields: ListField[]; addLabel?: string }
+    transformIn?: (value: any) => any[]
+    transformOut?: (items: any[]) => any
+  }>({
     isOpen: false,
     type: "",
     field: "",
     value: "",
     title: "",
   })
+
   const [isSaving, setIsSaving] = useState(false)
   const [expandedFaq, setExpandedFaq] = useState<string | null>(null)
 
-  // Merge site data with default data
   const data = {
     ...defaultLawFirmData,
-    ...site.data,
     content: {
       ...defaultLawFirmData.content,
-      ...site.data?.content,
-      hero: { ...defaultLawFirmData.content.hero, ...site.data?.content?.hero },
-      practiceAreas: { ...defaultLawFirmData.content.practiceAreas, ...site.data?.content?.practiceAreas },
-      industries: { ...defaultLawFirmData.content.industries, ...site.data?.content?.industries },
-      team: { ...defaultLawFirmData.content.team, ...site.data?.content?.team },
-      successCases: { ...defaultLawFirmData.content.successCases, ...site.data?.content?.successCases },
-      testimonials: { ...defaultLawFirmData.content.testimonials, ...site.data?.content?.testimonials },
-      recognition: { ...defaultLawFirmData.content.recognition, ...site.data?.content?.recognition },
-      clients: { ...defaultLawFirmData.content.clients, ...site.data?.content?.clients },
-      publications: { ...defaultLawFirmData.content.publications, ...site.data?.content?.publications },
-      faq: { ...defaultLawFirmData.content.faq, ...site.data?.content?.faq },
-      contact: { ...defaultLawFirmData.content.contact, ...site.data?.content?.contact },
-      footer: { ...defaultLawFirmData.content.footer, ...site.data?.content?.footer },
+      hero: { ...defaultLawFirmData.content.hero },
+      practiceAreas: { ...defaultLawFirmData.content.practiceAreas },
+      industries: { ...defaultLawFirmData.content.industries },
+      team: { ...defaultLawFirmData.content.team },
+      successCases: { ...defaultLawFirmData.content.successCases },
+      testimonials: { ...defaultLawFirmData.content.testimonials },
+      recognition: { ...defaultLawFirmData.content.recognition },
+      clients: { ...defaultLawFirmData.content.clients },
+      publications: { ...defaultLawFirmData.content.publications },
+      faq: { ...defaultLawFirmData.content.faq },
+      contact: { ...defaultLawFirmData.content.contact },
+      footer: { ...defaultLawFirmData.content.footer },
     },
   }
 
-  const openEditModal = (type: string, field: string, value: any, title: string) => {
-    setEditModal({ isOpen: true, type, field, value, title })
+
+  const openEditModal = (
+    type: string,
+    field: string,
+    value: any,
+    title: string,
+    extra?: {
+      listSchema?: { fields: ListField[]; addLabel?: string }
+      transformIn?: (value: any) => any[]
+      transformOut?: (items: any[]) => any
+    }
+  ) => {
+    setEditModal({ isOpen: true, type, field, value, title, ...extra })
   }
 
   const handleSave = async (newValue: any) => {
     if (!onUpdate) return
     setIsSaving(true)
     try {
+      const valueToSave =
+        editModal.type === "list" && editModal.transformOut
+          ? editModal.transformOut(newValue)
+          : newValue
+
       const fieldPath = editModal.field.split(".")
       const updates = { ...data } as any
       let current = updates
@@ -282,7 +312,7 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
         if (!current[fieldPath[i]]) current[fieldPath[i]] = {}
         current = current[fieldPath[i]]
       }
-      current[fieldPath[fieldPath.length - 1]] = newValue
+      current[fieldPath[fieldPath.length - 1]] = valueToSave
       onUpdate(updates)
       setEditModal({ isOpen: false, type: "", field: "", value: "", title: "" })
     } finally {
@@ -290,10 +320,33 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
     }
   }
 
-  const EditableElement = ({ children, type, field, value, title, className = "" }: { children: React.ReactNode; type: string; field: string; value: any; title: string; className?: string }) => {
+  const EditableElement = ({
+    children,
+    type,
+    field,
+    value,
+    title,
+    className = "",
+    extras,
+  }: {
+    children: React.ReactNode
+    type: string
+    field: string
+    value: any
+    title: string
+    className?: string
+    extras?: {
+      listSchema?: { fields: ListField[]; addLabel?: string }
+      transformIn?: (value: any) => any[]
+      transformOut?: (items: any[]) => any
+    }
+  }) => {
     if (!isEditing) return <div className={className}>{children}</div>
     return (
-      <div className={`${className} relative group cursor-pointer hover:bg-white/5 rounded p-2 -m-2 transition-colors`} onClick={() => openEditModal(type, field, value, title)}>
+      <div
+        className={`${className} relative group cursor-pointer hover:bg-white/5 rounded p-2 -m-2 transition-colors`}
+        onClick={() => openEditModal(type, field, value, title, extras)}
+      >
         {children}
         <div className="absolute -top-1 -right-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <div className="bg-white text-gray-900 p-1 rounded shadow-lg">
@@ -356,7 +409,7 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
           backgroundPosition: "center",
         }}
       >
-        <div className="absolute inset-0 bg-black/60"/>
+        <div className="absolute inset-0 bg-black/60" />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="max-w-5xl mx-auto text-center">
             <EditableElement type="text" field="content.hero.title" value={data.content.hero.title} title="Nombre de la firma">
@@ -410,7 +463,26 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
             </div>
 
             {/* Metrics */}
-            <EditableElement type="list" field="content.hero.metrics" value={data.content.hero.metrics} title="Métricas de la firma">
+            <EditableElement
+              type="list"
+              field="content.hero.metrics"
+              value={data.content.hero.metrics}
+              title="Métricas de la firma"
+              extras={{
+                listSchema: {
+                  addLabel: "Agregar métrica",
+                  fields: [
+                    { key: "number", label: "Número" },
+                    { key: "label", label: "Etiqueta" },
+                  ],
+                },
+                transformOut: (items) =>
+                  (items || []).map((i) => ({
+                    number: String(i.number || "").trim(),
+                    label: String(i.label || "").trim(),
+                  })),
+              }}
+            >
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 max-w-2xl mx-auto">
                 {data.content.hero.metrics.map((metric, index) => (
                   <div key={index} className="text-center">
@@ -437,7 +509,29 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
               </EditableElement>
             </div>
 
-            <EditableElement type="list" field="content.practiceAreas.areas" value={data.content.practiceAreas.areas} title="Áreas de práctica">
+            <EditableElement
+              type="list"
+              field="content.practiceAreas.areas"
+              value={data.content.practiceAreas.areas}
+              title="Áreas de práctica"
+              extras={{
+                listSchema: {
+                  addLabel: "Agregar área",
+                  fields: [
+                    { key: "title", label: "Título" },
+                    { key: "description", label: "Descripción", type: "textarea" },
+                    { key: "icon", label: "Icono (scale, building, users, shield, calculator, heart)" },
+                  ],
+                },
+                transformOut: (items) =>
+                  (items || []).map((i: any) => ({
+                    id: i.id ?? genId(),
+                    title: String(i.title || "").trim(),
+                    description: String(i.description || "").trim(),
+                    icon: allowedIcons.includes((i.icon || "").trim()) ? (i.icon || "").trim() : "scale",
+                  })),
+              }}
+            >
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {data.content.practiceAreas.areas.map((area) => {
                   const Icon = iconMap[area.icon] || ScaleIcon
@@ -476,7 +570,27 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
               </EditableElement>
             </div>
 
-            <EditableElement type="list" field="content.industries.sectors" value={data.content.industries.sectors} title="Sectores industriales">
+            <EditableElement
+              type="list"
+              field="content.industries.sectors"
+              value={data.content.industries.sectors}
+              title="Sectores"
+              extras={{
+                listSchema: {
+                  addLabel: "Agregar sector",
+                  fields: [
+                    { key: "name", label: "Nombre" },
+                    { key: "description", label: "Descripción", type: "textarea" },
+                  ],
+                },
+                transformOut: (items) =>
+                  (items || []).map((i: any) => ({
+                    id: i.id ?? genId(),
+                    name: String(i.name || "").trim(),
+                    description: String(i.description || "").trim(),
+                  })),
+              }}
+            >
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {data.content.industries.sectors.map((sector) => (
                   <div key={sector.id} className="bg-gray-800 p-6 rounded-lg border border-gray-700">
@@ -503,7 +617,35 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
               </EditableElement>
             </div>
 
-            <EditableElement type="list" field="content.team.members" value={data.content.team.members} title="Miembros del equipo">
+            <EditableElement
+              type="list"
+              field="content.team.members"
+              value={data.content.team.members}
+              title="Miembros del equipo"
+              extras={{
+                listSchema: {
+                  addLabel: "Agregar miembro",
+                  fields: [
+                    { key: "name", label: "Nombre" },
+                    { key: "position", label: "Cargo" },
+                    { key: "specialty", label: "Especialidad" },
+                    { key: "credentials", label: "Credenciales" },
+                    { key: "image", label: "URL de imagen" },   // si luego quieres upload, cambiamos a type: "image"
+                    { key: "bio", label: "Biografía", type: "textarea" },
+                  ],
+                },
+                transformOut: (items) =>
+                  (items || []).map((i: any) => ({
+                    id: i.id ?? genId(),
+                    name: String(i.name || "").trim(),
+                    position: String(i.position || "").trim(),
+                    specialty: String(i.specialty || "").trim(),
+                    credentials: String(i.credentials || "").trim(),
+                    image: String(i.image || "").trim(),
+                    bio: String(i.bio || "").trim(),
+                  })),
+              }}
+            >
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {data.content.team.members.map((member) => (
                   <Card key={member.id} className="bg-gray-800 border-gray-700 overflow-hidden">
@@ -537,8 +679,31 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                 <p className="text-xl text-gray-400">{data.content.successCases.subtitle}</p>
               </EditableElement>
             </div>
-
-            <EditableElement type="list" field="content.successCases.cases" value={data.content.successCases.cases} title="Casos de éxito">
+            <EditableElement
+              type="list"
+              field="content.successCases.cases"
+              value={data.content.successCases.cases}
+              title="Casos de éxito"
+              extras={{
+                listSchema: {
+                  addLabel: "Agregar caso",
+                  fields: [
+                    { key: "title", label: "Título" },
+                    { key: "description", label: "Descripción", type: "textarea" },
+                    { key: "impact", label: "Impacto", type: "textarea" },
+                    { key: "year", label: "Año" },
+                  ],
+                },
+                transformOut: (items) =>
+                  (items || []).map((i: any) => ({
+                    id: i.id ?? genId(),
+                    title: String(i.title || "").trim(),
+                    description: String(i.description || "").trim(),
+                    impact: String(i.impact || "").trim(),
+                    year: String(i.year || "").trim(),
+                  })),
+              }}
+            >
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {data.content.successCases.cases.map((case_) => (
                   <Card key={case_.id} className="bg-gray-800 border-gray-700">
@@ -570,7 +735,31 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
               <h2 className="text-4xl sm:text-5xl font-bold text-center mb-16">{data.content.testimonials.title}</h2>
             </EditableElement>
 
-            <EditableElement type="list" field="content.testimonials.items" value={data.content.testimonials.items} title="Testimonios">
+            <EditableElement
+              type="list"
+              field="content.testimonials.items"
+              value={data.content.testimonials.items}
+              title="Testimonios"
+              extras={{
+                listSchema: {
+                  addLabel: "Agregar testimonio",
+                  fields: [
+                    { key: "name", label: "Nombre" },
+                    { key: "company", label: "Empresa" },
+                    { key: "testimonial", label: "Testimonio", type: "textarea" },
+                    { key: "rating", label: "Calificación (1-5)", type: "number", min: 1, max: 5, step: 1 },
+                  ],
+                },
+                transformOut: (items) =>
+                  (items || []).map((i: any) => ({
+                    id: i.id ?? genId(),
+                    name: String(i.name || "").trim(),
+                    company: String(i.company || "").trim(),
+                    testimonial: String(i.testimonial || "").trim(),
+                    rating: Math.min(5, Math.max(1, Number(i.rating ?? 5))),
+                  })),
+              }}
+            >
               <div className="grid md:grid-cols-2 gap-8">
                 {data.content.testimonials.items.map((testimonial) => (
                   <Card key={testimonial.id} className="bg-gray-800 border-gray-700">
@@ -603,7 +792,29 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
             <div className="grid lg:grid-cols-2 gap-12">
               <div>
                 <h3 className="text-2xl font-semibold mb-8 text-center">Premios y Rankings</h3>
-                <EditableElement type="list" field="content.recognition.awards" value={data.content.recognition.awards} title="Premios y reconocimientos">
+                <EditableElement
+                  type="list"
+                  field="content.recognition.awards"
+                  value={data.content.recognition.awards}
+                  title="Premios y reconocimientos"
+                  extras={{
+                    listSchema: {
+                      addLabel: "Agregar premio",
+                      fields: [
+                        { key: "title", label: "Título" },
+                        { key: "description", label: "Descripción", type: "textarea" },
+                        { key: "year", label: "Año" },
+                      ],
+                    },
+                    transformOut: (items) =>
+                      (items || []).map((i: any) => ({
+                        id: i.id ?? genId(),
+                        title: String(i.title || "").trim(),
+                        description: String(i.description || "").trim(),
+                        year: String(i.year || "").trim(),
+                      })),
+                  }}
+                >
                   <div className="space-y-6">
                     {data.content.recognition.awards.map((award) => (
                       <div key={award.id} className="bg-gray-800 p-6 rounded-lg border border-gray-700">
@@ -620,7 +831,17 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
 
               <div>
                 <h3 className="text-2xl font-semibold mb-8 text-center">Membresías</h3>
-                <EditableElement type="list" field="content.recognition.memberships" value={data.content.recognition.memberships} title="Membresías profesionales">
+                <EditableElement
+                  type="list"
+                  field="content.recognition.memberships"
+                  value={data.content.recognition.memberships}
+                  title="Membresías"
+                  extras={{
+                    listSchema: { addLabel: "Agregar membresía", fields: [{ key: "value", label: "Membresía" }] },
+                    transformIn: (arr: string[]) => (arr || []).map((s) => ({ value: s })),
+                    transformOut: (items) => (items || []).map((i: any) => String(i.value || "").trim()).filter(Boolean),
+                  }}
+                >
                   <div className="space-y-4">
                     {data.content.recognition.memberships.map((membership, index) => (
                       <div key={index} className="bg-gray-800 p-4 rounded-lg border border-gray-700">
@@ -645,7 +866,33 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
               </EditableElement>
             </div>
 
-            <EditableElement type="list" field="content.publications.items" value={data.content.publications.items} title="Items de publicaciones">
+            <EditableElement
+              type="list"
+              field="content.publications.items"
+              value={data.content.publications.items}
+              title="Publicaciones"
+              extras={{
+                listSchema: {
+                  addLabel: "Agregar publicación",
+                  fields: [
+                    { key: "title", label: "Título" },
+                    { key: "type", label: "Tipo (Artículo, Entrevista…)" },
+                    { key: "publication", label: "Medio" },
+                    { key: "date", label: "Fecha" },
+                    { key: "url", label: "URL" },
+                  ],
+                },
+                transformOut: (items) =>
+                  (items || []).map((i: any) => ({
+                    id: i.id ?? genId(),
+                    title: String(i.title || "").trim(),
+                    type: String(i.type || "").trim(),
+                    publication: String(i.publication || "").trim(),
+                    date: String(i.date || "").trim(),
+                    url: String(i.url || "").trim(),
+                  })),
+              }}
+            >
               <div className="grid md:grid-cols-2 gap-8">
                 {data.content.publications.items.map((item) => (
                   <Card key={item.id} className="bg-gray-800 border-gray-700">
@@ -678,7 +925,26 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
               </EditableElement>
             </div>
 
-            <EditableElement type="list" field="content.clients.logos" value={data.content.clients.logos} title="Logos de clientes">
+            <EditableElement
+              type="list"
+              field="content.clients.logos"
+              value={data.content.clients.logos}
+              title="Logos de clientes"
+              extras={{
+                listSchema: {
+                  addLabel: "Agregar logo",
+                  fields: [
+                    { key: "name", label: "Nombre" },
+                    { key: "logo", label: "URL del logo" },
+                  ],
+                },
+                transformOut: (items) =>
+                  (items || []).map((i: any) => ({
+                    name: String(i.name || "").trim(),
+                    logo: String(i.logo || "").trim(),
+                  })),
+              }}
+            >
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 items-center">
                 {data.content.clients.logos.map((c, idx) => (
                   <div key={idx} className="flex items-center justify-center p-4 bg-gray-800 rounded-lg border border-gray-700">
@@ -704,7 +970,27 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
               <h2 className="text-4xl sm:text-5xl font-bold text-center mb-16">{data.content.faq.title}</h2>
             </EditableElement>
 
-            <EditableElement type="list" field="content.faq.items" value={data.content.faq.items} title="Preguntas frecuentes">
+            <EditableElement
+              type="list"
+              field="content.faq.items"
+              value={data.content.faq.items}
+              title="Preguntas frecuentes"
+              extras={{
+                listSchema: {
+                  addLabel: "Agregar pregunta",
+                  fields: [
+                    { key: "question", label: "Pregunta" },
+                    { key: "answer", label: "Respuesta", type: "textarea" },
+                  ],
+                },
+                transformOut: (items) =>
+                  (items || []).map((i: any) => ({
+                    id: i.id ?? genId(),
+                    question: String(i.question || "").trim(),
+                    answer: String(i.answer || "").trim(),
+                  })),
+              }}
+            >
               <div className="space-y-4">
                 {data.content.faq.items.map((faq) => (
                   <div key={faq.id} className="bg-gray-800 border border-gray-700 rounded-lg">
@@ -783,7 +1069,7 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                       <label htmlFor="privacy-law-firm" className="text-sm text-gray-300">{data.content.contact.formFields.privacy}</label>
                     </div>
                     {!isEditing ? (
-                      <a href={mailHref(data.content.contact.email, "Consulta desde sitio web")}> 
+                      <a href={mailHref(data.content.contact.email, "Consulta desde sitio web")}>
                         <Button className="w-full bg-white text-black hover:bg-gray-200 py-3 text-lg font-semibold">Enviar consulta</Button>
                       </a>
                     ) : (
@@ -914,10 +1200,14 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
         isOpen={editModal.isOpen}
         onClose={() => setEditModal({ isOpen: false, type: "", field: "", value: "", title: "" })}
         onSave={handleSave}
-        type={editModal.type}
+        type={editModal.type as any}
         value={editModal.value}
         title={editModal.title}
         isSaving={isSaving}
+        /* ↓↓↓ clave para listas reutilizables */
+        listSchema={editModal.listSchema}
+        transformIn={editModal.transformIn}
+        transformOut={editModal.transformOut}
       />
     </div>
   )
