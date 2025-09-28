@@ -13,10 +13,10 @@ import { AuthGuard } from "@/components/auth-guard"
 import { useAuthStore } from "@/lib/auth-store"
 import { useSitesStore } from "@/lib/sites-store"
 import { useSubscriptionStore } from "@/lib/subscription-store"
-import { MeiHoffV1Template } from "@/components/templates/mei-hoff-v1"
-import { LawyerV1Template } from "@/components/templates/lawyer-v1" // Importando nueva plantilla de abogado
-import { LawFirmV1Template } from "@/components/templates/law-firm-v1" // Importando nueva plantilla de firma de abogados
-import ContentCreatorTemplate from "@/components/templates/content-creator-v1" // Added import for content creator template
+import { MeiHoffV1Template } from "@/components/blueprints/mei-hoff-v1"
+import { LawyerV1Template } from "@/components/blueprints/lawyer-v1" // Importando nueva plantilla de abogado
+import { LawFirmV1Template } from "@/components/blueprints/law-firm-v1" // Importando nueva plantilla de firma de abogados
+import ContentCreatorTemplate from "@/components/blueprints/content-creator-v1" // Added import for content creator template
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useTrialLimits } from "@/lib/utils/trial-limits"
 import { db } from "@/lib/simulate-db"
