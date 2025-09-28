@@ -111,31 +111,86 @@ const TrashIcon = () => (
   </svg>
 )
 
+function normalizePhoneForWhatsApp(input?: string) {
+  if (!input) return ""
+  // wa.me requiere solo dígitos (sin + ni espacios)
+  return String(input).replace(/\D/g, "")
+}
+
+function buildWhatsAppLink(phoneRaw?: string, text?: string) {
+  const phone = normalizePhoneForWhatsApp(phoneRaw)
+  if (!phone) return ""
+  const query = text ? `?text=${encodeURIComponent(text)}` : ""
+  return `https://wa.me/${phone}${query}`
+}
+
+function buildMailto(email?: string, subject?: string, body?: string) {
+  if (!email) return ""
+  const params = new URLSearchParams()
+  if (subject) params.set("subject", subject)
+  if (body) params.set("body", body)
+  const qs = params.toString()
+  return `mailto:${email}${qs ? `?${qs}` : ""}`
+}
+
 interface LawyerV1Props {
   site: Site
   isEditing?: boolean
   onUpdate?: (updates: Partial<Site["data"]>) => void
 }
 
+const genId = () => Math.random().toString(36).slice(2, 10)
+
+function MapEmbed({
+  src,
+  title = "Mapa",
+  editable = false, // <- nuevo
+}: { src?: string; title?: string; editable?: boolean }) {
+  if (!src) return null;
+
+  return (
+    <div
+      className="
+        relative w-full overflow-hidden rounded-lg bg-gray-800
+        aspect-[16/9] sm:aspect-[4/3] lg:aspect-[16/9]
+        max-h-[70vh] min-h-[220px]
+      "
+    >
+      <iframe
+        title={title}
+        src={src}
+        className={`absolute inset-0 h-full w-full block ${editable ? "pointer-events-none" : ""}`}
+        style={{ border: 0 }}
+        loading="lazy"
+        allowFullScreen
+        referrerPolicy="no-referrer-when-downgrade"
+      />
+    </div>
+  );
+}
+
 // Datos por defecto para la plantilla de abogado
 const defaultLawyerData = {
+  blueprint: "lawyer-v1",
   name: "Dra. Sarah Chen",
   description: "Abogado especialista en derecho civil y laboral",
-  whatsapp: "+52 1234567890",
-  social: {
-    linkedin: "juan-perez-abogado",
-  },
   content: {
     hero: {
       title: "Dra. Sarah Chen",
       subtitle: "Abogado especialista en Derecho Civil y Laboral",
       slogan: "Justicia, experiencia y confianza a tu servicio",
       ctaText: "Agendar consulta",
-      ctaWhatsapp: "+52 1234567890",
+      ctaEmailText: "Contactar",
       profileImage: "Ixt8asdNmFfb8mAswoyQ",
     },
     profile: {
       title: "Perfil Profesional",
+      headings: {
+        biography: "Biografía",
+        education: "Formación Académica",
+        membership: "Colegiación",
+        certifications: "Certificaciones",
+      },
       biography:
         "Con más de 15 años de experiencia en el ejercicio del derecho, me especializo en brindar asesoría legal integral con un enfoque personalizado y resultados efectivos.",
       education: [
@@ -159,18 +214,21 @@ const defaultLawyerData = {
           id: "civil",
           title: "Derecho Civil",
           description: "Contratos, responsabilidad civil, daños y perjuicios",
+          scopeTitle: "Alcances",
           scope: ["Contratos civiles", "Responsabilidad extracontractual", "Daños y perjuicios", "Derecho de familia"],
         },
         {
           id: "laboral",
           title: "Derecho Laboral",
           description: "Despidos, demandas laborales, negociación colectiva",
+          scopeTitle: "Alcances",
           scope: ["Despidos injustificados", "Demandas laborales", "Negociación colectiva", "Accidentes de trabajo"],
         },
         {
           id: "penal",
           title: "Derecho Penal",
           description: "Defensa penal, delitos menores y mayores",
+          scopeTitle: "Alcances",
           scope: [
             "Defensa penal",
             "Delitos contra la propiedad",
@@ -189,7 +247,7 @@ const defaultLawyerData = {
           case: "Caso de despido injustificado",
           testimonial:
             "Excelente profesional, logró resolver mi caso de manera exitosa y siempre me mantuvo informada del proceso.",
-          rating: 5,
+          rating: 4,
         },
         {
           id: "2",
@@ -226,6 +284,7 @@ const defaultLawyerData = {
       email: "contacto@sarahchenabogado.com",
       address: "Av. Reforma 123, Col. Centro, Ciudad de México",
       mapUrl: "https://maps.app.goo.gl/DTUgh91ovVWKmWks6",
+      mapUrlIframe: "https://www.google.com/maps?q=-16.4960611%2C-68.1184977&z=16&output=embed&hl=es",
       formFields: {
         name: "Nombre completo",
         email: "Correo electrónico",
@@ -240,7 +299,6 @@ const defaultLawyerData = {
       privacyPolicy: "Política de Privacidad",
       collegeNumber: "Cédula Profesional: 12345678",
       fees: "Honorarios a presupuesto según la complejidad del caso",
-      lastUpdated: "Última actualización: Enero 2024",
     },
   },
 }
@@ -252,6 +310,19 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
     field: string
     value: any
     title: string
+    // en EditModalProps
+    listSchema?: {
+      fields: {
+        key: string
+        label: string
+        type?: "text" | "textarea" | "number" | "stringList"
+        placeholder?: string
+      }[]
+      addLabel?: string
+    }
+    transformIn?: (value: any) => any[]
+    transformOut?: (items: any[]) => any
+
   }>({
     isOpen: false,
     type: "",
@@ -259,6 +330,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
     value: "",
     title: "",
   })
+
   const [isSaving, setIsSaving] = useState(false)
 
   // Lee la base desde env y quita slashes finales
@@ -286,35 +358,71 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
     },
   }
 
-  const openEditModal = (type: string, field: string, value: any, title: string) => {
-    setEditModal({ isOpen: true, type, field, value, title })
+  const handleCTAWhatsApp = () => {
+    if (isEditing) return
+    const phone = data.content.contact.whatsapp || data.whatsapp
+    const msg = `Hola ${data.content.hero.title}, me gustaría agendar una consulta.`
+    const url = buildWhatsAppLink(phone, msg)
+    if (!url) {
+      console.warn("WhatsApp no configurado")
+      return
+    }
+    window.open(url, "_blank", "noopener,noreferrer")
+  }
+
+  const handleCTAEmail = () => {
+    if (isEditing) return
+    const email = data.content.contact.email
+    const subject = `Consulta legal para ${data.content.hero.title}`
+    const body = `Hola,\n\nMe gustaría consultar sobre un tema legal.\n\nGracias.`
+    const url = buildMailto(email, subject, body)
+    if (!url) {
+      console.warn("Email no configurado")
+      return
+    }
+    window.location.href = url
+  }
+
+  const openEditModal = (
+    type: string,
+    field: string,
+    value: any,
+    title: string,
+    extra?: {
+      listSchema?: { fields: { key: string; label: string; type?: "text" | "textarea" | "number"; placeholder?: string }[]; addLabel?: string }
+      transformIn?: (value: any) => any[]
+      transformOut?: (items: any[]) => any
+    }
+  ) => {
+    setEditModal({ isOpen: true, type, field, value, title, ...extra })
   }
 
   const handleSave = async (newValue: any) => {
     if (!onUpdate) return
-
     setIsSaving(true)
-
     try {
-      const fieldPath = editModal.field.split(".")
-      const updates = { ...data }
+      // Si el modal trajo transformOut (solo para listas), úsalo
+      const valueToSave =
+        editModal.type === "list" && editModal.transformOut
+          ? editModal.transformOut(newValue)
+          : newValue
 
-      // Navigate to the correct nested field and update it
+      const fieldPath = editModal.field.split(".")
+      const updates: any = { ...data }
       let current = updates
       for (let i = 0; i < fieldPath.length - 1; i++) {
         if (!current[fieldPath[i]]) current[fieldPath[i]] = {}
         current = current[fieldPath[i]]
       }
-      current[fieldPath[fieldPath.length - 1]] = newValue
+      current[fieldPath[fieldPath.length - 1]] = valueToSave
 
       onUpdate(updates)
       setEditModal({ isOpen: false, type: "", field: "", value: "", title: "" })
-    } catch (error) {
-      console.error("Error saving:", error)
     } finally {
       setIsSaving(false)
     }
   }
+
 
   const EditableElement = ({
     children,
@@ -397,9 +505,11 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
             </EditableElement>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              {/* CTA WhatsApp */}
               <Button
                 size="lg"
                 className="bg-white text-black hover:bg-gray-200 px-8 py-3 text-lg font-semibold w-full sm:w-auto"
+                onClick={handleCTAWhatsApp}
               >
                 <PhoneIcon />
                 <EditableElement
@@ -413,18 +523,24 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                 </EditableElement>
               </Button>
 
+              {/* CTA Email */}
               <Button
                 variant="outline"
                 size="lg"
                 className="border-white text-white hover:bg-white hover:text-black px-8 py-3 text-lg w-full sm:w-auto bg-transparent"
+                onClick={handleCTAEmail}
               >
                 <MailIcon />
-                <span className="ml-2">Contactar</span>
+                <EditableElement
+                  type="text"
+                  field="content.hero.ctaEmailText"
+                  value={data.content.hero.ctaEmailText}
+                  title="Texto del botón de contacto"
+                  className="ml-2"
+                >
+                  {data.content.hero.ctaEmailText}
+                </EditableElement>
               </Button>
-            </div>
-
-            <div className="mt-12 text-sm text-gray-500">
-              <p>Confidencialidad garantizada • Consulta inicial gratuita</p>
             </div>
           </div>
         </div>
@@ -447,7 +563,15 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
               <div>
                 <h3 className="text-2xl font-semibold mb-6 flex items-center">
                   <ScaleIcon />
-                  <span className="ml-3">Biografía</span>
+                  <EditableElement
+                    type="text"
+                    field="content.profile.headings.biography"
+                    value={data.content.profile.headings?.biography}
+                    title="Título: Biografía"
+                    className="ml-3"
+                  >
+                    {data.content.profile.headings?.biography}
+                  </EditableElement>
                 </h3>
                 <EditableElement
                   type="textarea"
@@ -459,7 +583,16 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                 </EditableElement>
 
                 <div className="mt-8">
-                  <h4 className="text-xl font-semibold mb-4">Colegiación</h4>
+                  <EditableElement
+                    type="text"
+                    field="content.profile.headings.membership"
+                    value={data.content.profile.headings?.membership}
+                    title="Título: Colegiación"
+                  >
+                    <h4 className="text-xl font-semibold mb-4">
+                      {data.content.profile.headings?.membership}
+                    </h4>
+                  </EditableElement>
                   <div className="bg-gray-800 p-4 rounded-lg">
                     <EditableElement
                       type="text"
@@ -493,13 +626,41 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                 <div>
                   <h3 className="text-2xl font-semibold mb-6 flex items-center">
                     <GavelIcon />
-                    <span className="ml-3">Formación Académica</span>
+                    <EditableElement
+                      type="text"
+                      field="content.profile.headings.education"
+                      value={data.content.profile.headings?.education}
+                      title="Título: Formación Académica"
+                      className="ml-3"
+                    >
+                      {data.content.profile.headings?.education}
+                    </EditableElement>
                   </h3>
-                  <EditableElement
-                    type="list"
-                    field="content.profile.education"
-                    value={data.content.profile.education}
-                    title="Formación académica"
+                  {/* Formación Académica */}
+                  <div
+                    className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+                    onClick={() =>
+                      isEditing &&
+                      openEditModal(
+                        "list",
+                        "content.profile.education",
+                        data.content.profile.education,        // <-- usa el array original
+                        "Formación académica",
+                        {
+                          // el modal renderiza estos campos por item
+                          listSchema: {
+                            addLabel: "Agregar formación",
+                            fields: [
+                              { key: "degree", label: "Título/Grado" },
+                              { key: "institution", label: "Institución" },
+                              { key: "year", label: "Año", placeholder: "2012" },
+                            ],
+                          },
+                          // Como el shape interno YA tiene degree/institution/year,
+                          // no necesitamos transforms: el modal editará esas keys tal cual.
+                        }
+                      )
+                    }
                   >
                     <div className="space-y-4">
                       {data.content.profile.education.map((edu, index) => (
@@ -510,19 +671,45 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                         </div>
                       ))}
                     </div>
-                  </EditableElement>
+                  </div>
                 </div>
 
                 <div>
                   <h3 className="text-2xl font-semibold mb-6 flex items-center">
                     <ShieldIcon />
-                    <span className="ml-3">Certificaciones</span>
+                    <EditableElement
+                      type="text"
+                      field="content.profile.headings.certifications"
+                      value={data.content.profile.headings?.certifications}
+                      title="Título: Certificaciones"
+                      className="ml-3"
+                    >
+                      {data.content.profile.headings?.certifications}
+                    </EditableElement>
                   </h3>
-                  <EditableElement
-                    type="list"
-                    field="content.profile.certifications"
-                    value={data.content.profile.certifications}
-                    title="Certificaciones"
+                  {/* Certificaciones */}
+                  <div
+                    className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+                    onClick={() =>
+                      isEditing &&
+                      openEditModal(
+                        "list",
+                        "content.profile.certifications",
+                        data.content.profile.certifications,  // array original
+                        "Certificaciones",
+                        {
+                          listSchema: {
+                            addLabel: "Agregar certificación",
+                            fields: [
+                              { key: "name", label: "Certificación" },
+                              { key: "institution", label: "Institución" },
+                              { key: "year", label: "Año", placeholder: "2018" },
+                            ],
+                          },
+                          // Sin transforms: tu shape ya es {name, institution, year}
+                        }
+                      )
+                    }
                   >
                     <div className="space-y-4">
                       {data.content.profile.certifications.map((cert, index) => (
@@ -533,7 +720,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                         </div>
                       ))}
                     </div>
-                  </EditableElement>
+                  </div>
                 </div>
               </div>
             </div>
@@ -553,28 +740,45 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
             >
               <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{data.content.services.title}</h2>
             </EditableElement>
-
-            <EditableElement
-              type="list"
-              field="content.services.categories"
-              value={data.content.services.categories}
-              title="Categorías de servicios"
+            {/* Categorías de servicios */}
+            <div
+              className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+              onClick={() =>
+                isEditing &&
+                openEditModal(
+                  "list",
+                  "content.services.categories",
+                  data.content.services.categories,
+                  "Categorías de servicios",
+                  {
+                    listSchema: {
+                      addLabel: "Agregar categoría",
+                      fields: [
+                        { key: "title", label: "Título" },
+                        { key: "description", label: "Descripción", type: "textarea" },
+                        { key: "scopeTitle", label: "Título de alcances" },
+                        { key: "scope", label: "Alcances", type: "stringList", placeholder: "Añade un alcance" },
+                      ],
+                    },
+                    // shape ya coincide, no necesitamos transforms
+                  }
+                )
+              }
             >
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {data.content.services.categories.map((category) => (
-                  <Card
-                    key={category.id}
-                    className="bg-gray-900 border-gray-700 hover:border-gray-600 transition-colors"
-                  >
+                  <Card key={category.id} className="bg-gray-900 border-gray-700 hover:border-gray-600 transition-colors">
                     <CardHeader>
                       <CardTitle className="text-white text-xl">{category.title}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <p className="text-gray-300 mb-4">{category.description}</p>
                       <div className="space-y-2">
-                        <h4 className="font-semibold text-white text-sm">Alcances:</h4>
+                        <h4 className="font-semibold text-white text-sm">
+                          {category.scopeTitle || "Alcances"}
+                        </h4>
                         <ul className="text-gray-400 text-sm space-y-1">
-                          {category.scope.map((item, index) => (
+                          {(category.scope || []).map((item: string, index: number) => (
                             <li key={index} className="flex items-start">
                               <span className="text-white mr-2">•</span>
                               {item}
@@ -586,7 +790,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                   </Card>
                 ))}
               </div>
-            </EditableElement>
+            </div>
           </div>
         </div>
       </section>
@@ -601,21 +805,50 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
               value={data.content.testimonials.title}
               title="Título de testimonios"
             >
-              <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{data.content.testimonials.title}</h2>
+              <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">
+                {data.content.testimonials.title}
+              </h2>
             </EditableElement>
 
-            <EditableElement
-              type="list"
-              field="content.testimonials.items"
-              value={data.content.testimonials.items}
-              title="Testimonios de clientes"
+            {/* Contenedor clicable para abrir modal con schema */}
+            <div
+              className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+              onClick={() =>
+                isEditing &&
+                openEditModal(
+                  "list",
+                  "content.testimonials.items",
+                  data.content.testimonials.items,
+                  "Testimonios de clientes",
+                  {
+                    listSchema: {
+                      addLabel: "Agregar testimonio",
+                      fields: [
+                        { key: "name", label: "Nombre del cliente" },
+                        { key: "case", label: "Caso" },
+                        { key: "testimonial", label: "Testimonio", type: "textarea", placeholder: "Escribe el testimonio…" },
+                        { key: "rating", label: "Calificación (1-5)", type: "number", min: 1, max: 5, step: 1 },
+                      ],
+                    },
+                    // Asegura tipos y ids al guardar:
+                    transformOut: (items: any[]) =>
+                      (items || []).map((i) => ({
+                        id: i.id ?? genId(),
+                        name: String(i.name || "").trim(),
+                        case: String(i.case || "").trim(),
+                        testimonial: String(i.testimonial || "").trim(),
+                        rating: Math.min(5, Math.max(1, Number(i.rating ?? 5))),
+                      })),
+                  }
+                )
+              }
             >
               <div className="grid md:grid-cols-2 gap-8">
                 {data.content.testimonials.items.map((testimonial) => (
                   <Card key={testimonial.id} className="bg-gray-800 border-gray-700">
                     <CardContent className="p-6">
                       <div className="flex items-center mb-4">
-                        {[...Array(testimonial.rating)].map((_, i) => (
+                        {[...Array(Number(testimonial.rating) || 0)].map((_, i) => (
                           <StarIcon key={i} className="text-yellow-400" />
                         ))}
                       </div>
@@ -628,7 +861,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                   </Card>
                 ))}
               </div>
-            </EditableElement>
+            </div>
           </div>
         </div>
       </section>
@@ -643,14 +876,41 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
               value={data.content.awards.title}
               title="Título de reconocimientos"
             >
-              <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{data.content.awards.title}</h2>
+              <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">
+                {data.content.awards.title}
+              </h2>
             </EditableElement>
 
-            <EditableElement
-              type="list"
-              field="content.awards.items"
-              value={data.content.awards.items}
-              title="Reconocimientos"
+            <div
+              className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+              onClick={() =>
+                isEditing &&
+                openEditModal(
+                  "list",
+                  "content.awards.items",
+                  data.content.awards.items,
+                  "Reconocimientos",
+                  {
+                    listSchema: {
+                      addLabel: "Agregar reconocimiento",
+                      fields: [
+                        { key: "image", label: "Imagen", type: "image" },
+                        { key: "title", label: "Título" },
+                        { key: "year", label: "Año", placeholder: "2024" },
+                        { key: "description", label: "Descripción", type: "textarea" },
+                      ],
+                    },
+                    transformOut: (items: any[]) =>
+                      (items || []).map((i) => ({
+                        id: i.id ?? genId(),
+                        image: String(i.image || "").trim(),                // id o url según imageMode
+                        title: String(i.title || "").trim(),
+                        year: String(i.year || "").trim(),
+                        description: String(i.description || "").trim(),
+                      })),
+                  }
+                )
+              }
             >
               <div className="grid md:grid-cols-2 gap-8">
                 {data.content.awards.items.map((award) => (
@@ -674,7 +934,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                   </Card>
                 ))}
               </div>
-            </EditableElement>
+            </div>
           </div>
         </div>
       </section>
@@ -800,24 +1060,57 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                 {/* Map */}
                 <div>
                   <h3 className="text-xl font-semibold mb-4">Ubicación del Despacho</h3>
-                  <div className="aspect-video bg-gray-800 rounded-lg overflow-hidden">
-                    <EditableElement
-                      type="text"
-                      field="content.contact.mapUrl"
-                      value={data.content.contact.mapUrl}
-                      title="URL del mapa embebido"
+
+                  {isEditing ? (
+                    // En edición: el contenedor es clickeable y abre el modal
+                    <div
+                      className="relative group cursor-pointer"
+                      onClick={() =>
+                        openEditModal(
+                          "text",
+                          "content.contact.mapUrlIframe",
+                          data.content.contact.mapUrl,
+                          "URL del mapa"
+                        )
+                      }
+                      role="button"
+                      aria-label="Editar URL del mapa"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openEditModal(
+                            "text",
+                            "content.contact.mapUrlIframe",
+                            data.content.contact.mapUrlIframe,
+                            "URL del mapa embebido (iframe src)"
+                          );
+                        }
+                      }}
                     >
-                      <iframe
-                        src={data.content.contact.mapUrl}
-                        width="100%"
-                        height="100%"
-                        style={{ border: 0 }}
-                        allowFullScreen
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
-                      ></iframe>
-                    </EditableElement>
-                  </div>
+                      {/* overlay sutil al pasar el mouse */}
+                      <div className="absolute inset-0 z-10 rounded-lg bg-black/0 group-hover:bg-black/10 transition-colors" />
+                      {/* icono de edición */}
+                      <div className="absolute z-10 top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="bg-gray-900 text-white p-1 rounded shadow-lg">
+                          <EditIcon />
+                        </div>
+                      </div>
+
+                      {/* El iframe no recibe clicks en edición */}
+                      <MapEmbed
+                        src={data.content.contact.mapUrlIframe}
+                        title="Mapa del despacho"
+                        editable
+                      />
+                    </div>
+                  ) : (
+                    // No edición: solo muestra el iframe normal
+                    <MapEmbed
+                      src={data.content.contact.mapUrlIframe}
+                      title="Mapa del despacho"
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -827,75 +1120,35 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
 
       {/* Footer */}
       <footer className="bg-black py-12 border-t border-gray-800">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-6xl mx-auto">
-            <div className="grid md:grid-cols-3 gap-8 mb-8">
-              <div>
-                <EditableElement type="text" field="name" value={data.name} title="Nombre del abogado">
-                  <h3 className="text-xl font-bold mb-4">{data.name}</h3>
-                </EditableElement>
-                <EditableElement type="text" field="description" value={data.description} title="Descripción breve">
-                  <p className="text-gray-400">{data.description}</p>
-                </EditableElement>
-              </div>
-
-              <div>
-                <h4 className="font-semibold mb-4">Legal</h4>
-                <div className="space-y-2 text-gray-400 text-sm">
-                  <EditableElement
-                    type="text"
-                    field="content.legal.legalNotice"
-                    value={data.content.legal.legalNotice}
-                    title="Aviso legal"
-                  >
-                    <p>{data.content.legal.legalNotice}</p>
-                  </EditableElement>
-                  <EditableElement
-                    type="text"
-                    field="content.legal.privacyPolicy"
-                    value={data.content.legal.privacyPolicy}
-                    title="Política de privacidad"
-                  >
-                    <p>{data.content.legal.privacyPolicy}</p>
-                  </EditableElement>
-                  <EditableElement
-                    type="text"
-                    field="content.legal.collegeNumber"
-                    value={data.content.legal.collegeNumber}
-                    title="Número de colegiado"
-                  >
-                    <p>{data.content.legal.collegeNumber}</p>
-                  </EditableElement>
-                </div>
-              </div>
-
-              <div>
-                <h4 className="font-semibold mb-4">Honorarios</h4>
-                <EditableElement
-                  type="text"
-                  field="content.legal.fees"
-                  value={data.content.legal.fees}
-                  title="Información sobre honorarios"
-                >
-                  <p className="text-gray-400 text-sm">{data.content.legal.fees}</p>
-                </EditableElement>
-              </div>
-            </div>
-
-            <Separator className="bg-gray-800 mb-8" />
-
-            <div className="flex flex-col sm:flex-row justify-between items-center text-gray-400 text-sm">
-              <p>© 2024 {data.name}. Todos los derechos reservados.</p>
-              <EditableElement
-                type="text"
-                field="content.legal.lastUpdated"
-                value={data.content.legal.lastUpdated}
-                title="Fecha de última actualización"
-              >
-                <p>{data.content.legal.lastUpdated}</p>
-              </EditableElement>
-            </div>
+        {/* Secciones superiores del footer */}
+        <div className="grid md:grid-cols-2 gap-8 mb-8 justify-items-center text-center">
+          <div>
+            <EditableElement type="text" field="name" value={data.name} title="Nombre del abogado">
+              <h3 className="text-xl font-bold mb-4">{data.name}</h3>
+            </EditableElement>
+            <EditableElement type="text" field="description" value={data.description} title="Descripción breve">
+              <p className="text-gray-400">{data.description}</p>
+            </EditableElement>
           </div>
+
+          <div>
+            <h4 className="font-semibold mb-4">Honorarios</h4>
+            <EditableElement
+              type="text"
+              field="content.legal.fees"
+              value={data.content.legal.fees}
+              title="Información sobre honorarios"
+            >
+              <p className="text-gray-400 text-sm">{data.content.legal.fees}</p>
+            </EditableElement>
+          </div>
+        </div>
+
+        <Separator className="bg-gray-800 mb-8" />
+
+        {/* Franja inferior */}
+        <div className="flex flex-col sm:flex-row justify-center items-center gap-2 text-gray-400 text-sm text-center">
+          <p>© 2025 {data.name}. Todos los derechos reservados.</p>
         </div>
       </footer>
 
@@ -904,10 +1157,16 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
         isOpen={editModal.isOpen}
         onClose={() => setEditModal({ isOpen: false, type: "", field: "", value: "", title: "" })}
         onSave={handleSave}
-        type={editModal.type}
+        type={editModal.type as any}
         value={editModal.value}
         title={editModal.title}
-        isSaving={isSaving}
+        listSchema={editModal.listSchema}
+        transformIn={editModal.transformIn}
+        transformOut={editModal.transformOut}
+        imageValueToUrl={toImgUrl}
+        // NUEVO para imágenes dentro de listas:
+        //onUploadImage={uploadImage}
+        imageMode="id"   // o "url" si quieres guardar URL absoluta
       />
     </div>
   )
