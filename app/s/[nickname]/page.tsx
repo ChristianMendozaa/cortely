@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
-import MeiHoffTemplate from "@/components/templates/mei-hoff-v1" // Added Mei Hoff template import
-import { LawyerV1Template } from "@/components/templates/lawyer-v1" // Importando plantilla de abogado para vista pública
-import { LawFirmV1Template } from "@/components/templates/law-firm-v1" // Importando plantilla de firma de abogados para vista pública
-import ContentCreatorTemplate from "@/components/templates/content-creator-v1" // Added import for content creator template
+import MeiHoffTemplate from "@/components/blueprints/mei-hoff-v1" // Added Mei Hoff template import
+import { LawyerV1Template } from "@/components/blueprints/lawyer-v1" // Importando plantilla de abogado para vista pública
+import { LawFirmV1Template } from "@/components/blueprints/law-firm-v1" // Importando plantilla de firma de abogados para vista pública
+import ContentCreatorTemplate from "@/components/blueprints/content-creator-v1" // Added import for content creator template
 import { db } from "@/lib/simulate-db"
 import type { Site } from "@/lib/simulate-db"
 
