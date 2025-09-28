@@ -119,7 +119,7 @@ interface LawyerV1Props {
 
 // Datos por defecto para la plantilla de abogado
 const defaultLawyerData = {
-  name: "Dr. Juan Pérez",
+  name: "Dra. Sarah Chen",
   description: "Abogado especialista en derecho civil y laboral",
   whatsapp: "+52 1234567890",
   social: {
@@ -127,13 +127,12 @@ const defaultLawyerData = {
   },
   content: {
     hero: {
-      title: "Dr. Juan Pérez",
+      title: "Dra. Sarah Chen",
       subtitle: "Abogado especialista en Derecho Civil y Laboral",
       slogan: "Justicia, experiencia y confianza a tu servicio",
       ctaText: "Agendar consulta",
       ctaWhatsapp: "+52 1234567890",
-      backgroundImage: "/lawyer-hero.jpg",
-      profileImage: "/lawyer-profile.jpg",
+      profileImage: "Ixt8asdNmFfb8mAswoyQ",
     },
     profile: {
       title: "Perfil Profesional",
@@ -210,23 +209,23 @@ const defaultLawyerData = {
           title: "Mejor Abogado Laboralista del Año",
           description: "Reconocimiento otorgado por el Colegio de Abogados por excelencia en derecho laboral",
           year: "2023",
-          image: "/award-1.jpg",
+          image: "OyZJrdvhxaDi1iSEHAfh",
         },
         {
           id: "2",
           title: "Certificación de Excelencia Profesional",
           description: "Certificación por servicios legales de alta calidad y ética profesional",
           year: "2022",
-          image: "/award-2.jpg",
+          image: "4wqnRNBj8ok0UWExDVmS",
         },
       ],
     },
     contact: {
       title: "Contacto",
       whatsapp: "+52 1234567890",
-      email: "contacto@juanperezabogado.com",
+      email: "contacto@sarahchenabogado.com",
       address: "Av. Reforma 123, Col. Centro, Ciudad de México",
-      mapUrl: "https://maps.google.com/embed?pb=!1m18!1m12!1m3!1d3762.9",
+      mapUrl: "https://maps.app.goo.gl/DTUgh91ovVWKmWks6",
       formFields: {
         name: "Nombre completo",
         email: "Correo electrónico",
@@ -262,20 +261,28 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
   })
   const [isSaving, setIsSaving] = useState(false)
 
+  // Lee la base desde env y quita slashes finales
+  const IMG_BASE =
+    (process.env.NEXT_PUBLIC_SERVER_IMAGES_URL || "").replace(/\/+$/, "");
+
+  // Si recibimos un id => compone la URL; si ya es URL absoluta, la deja igual (retrocompat)
+  const toImgUrl = (value?: string) => {
+    if (!value) return "";
+    return /^https?:\/\//i.test(value) ? value : `${IMG_BASE}/${value}`;
+  };
+
   // Merge site data with default data
   const data = {
     ...defaultLawyerData,
-    ...site.data,
     content: {
       ...defaultLawyerData.content,
-      ...site.data.content,
-      hero: { ...defaultLawyerData.content.hero, ...site.data.content?.hero },
-      profile: { ...defaultLawyerData.content.profile, ...site.data.content?.profile },
-      services: { ...defaultLawyerData.content.services, ...site.data.content?.services },
-      testimonials: { ...defaultLawyerData.content.testimonials, ...site.data.content?.testimonials },
-      awards: { ...defaultLawyerData.content.awards, ...site.data.content?.awards },
-      contact: { ...defaultLawyerData.content.contact, ...site.data.content?.contact },
-      legal: { ...defaultLawyerData.content.legal, ...site.data.content?.legal },
+      hero: { ...defaultLawyerData.content.hero },
+      profile: { ...defaultLawyerData.content.profile },
+      services: { ...defaultLawyerData.content.services },
+      testimonials: { ...defaultLawyerData.content.testimonials },
+      awards: { ...defaultLawyerData.content.awards },
+      contact: { ...defaultLawyerData.content.contact },
+      legal: { ...defaultLawyerData.content.legal },
     },
   }
 
@@ -357,7 +364,10 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                 className="inline-block"
               >
                 <img
-                  src={data.content.hero.profileImage || "/placeholder.svg"}
+                  src={
+                    // usa ID si existe; si tu data vieja trae profileImage (URL), igual funciona
+                    toImgUrl(data.content.hero.profileImage || data.content.hero.profileImage)
+                  }
                   alt="Foto profesional"
                   className="w-32 h-32 sm:w-40 sm:h-40 rounded-full mx-auto border-4 border-white/20 shadow-2xl object-cover"
                 />
@@ -647,7 +657,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                   <Card key={award.id} className="bg-gray-900 border-gray-700 overflow-hidden">
                     <div className="aspect-video bg-gray-800 relative">
                       <img
-                        src={award.image || "/placeholder.svg"}
+                        src={toImgUrl(award.image || award.image)}
                         alt={award.title}
                         className="w-full h-full object-cover"
                       />
