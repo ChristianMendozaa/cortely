@@ -21,6 +21,7 @@ import {
   Menu,
   X,
 } from "lucide-react"
+import { ProtectedPage } from "../protected-page"
 
 interface Site {
   id: string
@@ -277,6 +278,7 @@ export default function ContentCreatorTemplate({ site, isEditing = false, onUpda
   }
 
   return (
+     <ProtectedPage>
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-orange-50">
       {/* Header */}
       <header
@@ -777,5 +779,6 @@ export default function ContentCreatorTemplate({ site, isEditing = false, onUpda
         value={editModal.value}
       />
     </div>
+    </ProtectedPage>
   )
 }

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { EditModal } from "@/components/ui/edit-modal"
 import { Music, Play, Heart, Mail, Phone, Instagram, Youtube, Music2, Award, Edit3 } from "lucide-react"
 import type { Site } from "@/lib/simulate-db"
+import { ProtectedPage } from "../protected-page"
 
 interface EditableElementProps {
   value: any
@@ -292,6 +293,7 @@ export function MeiHoffV1Template({ site, isEditing = false, onUpdate }: MeiHoff
   const { photos, youtubeVideos, tiktokVideos, socialMedia, contact, awards, spotify } = data
 
   return (
+     <ProtectedPage>
     <div
       className="min-h-screen"
       style={{
@@ -1058,6 +1060,7 @@ export function MeiHoffV1Template({ site, isEditing = false, onUpdate }: MeiHoff
         </div>
       )}
     </div>
+    </ProtectedPage>
   )
 }
 

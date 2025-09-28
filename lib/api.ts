@@ -3,14 +3,37 @@
 import axios from "axios";
 
 export const api = axios.create({
-  baseURL: "/api",       // usa rewrites en next.config.js
-  withCredentials: true, // importante para cookie de sesión httpOnly
+  baseURL: "/api",            // Se reescribe hacia el backend
+  withCredentials: true,      // <-- importante para la cookie httpOnly
 });
 
-// Helpers
+// -- LOGS de requests --
+api.interceptors.request.use((config) => {
+  console.log("[api] ->", config.method?.toUpperCase(), config.baseURL + config.url, {
+    withCredentials: config.withCredentials,
+    headers: config.headers,
+  });
+  return config;
+});
+
+// -- LOGS de responses --
+api.interceptors.response.use(
+  (res) => {
+    console.log("[api] <-", res.status, res.config.url, res.data);
+    return res;
+  },
+  (err) => {
+    const status = err?.response?.status;
+    const data   = err?.response?.data;
+    console.warn("[api] x-", status, err?.config?.url, data);
+    return Promise.reject(err);
+  }
+);
+
+// -- Helpers --
 export type MeResponse = {
   uid: string;
-  email?: string | null;
+  email?: string;
   displayName?: string | null;
   photoURL?: string | null;
   profile?: Record<string, unknown> | null;
@@ -21,7 +44,10 @@ export async function getMe(): Promise<MeResponse | null> {
     const { data } = await api.get<MeResponse>("/users/me");
     return data;
   } catch (e: any) {
-    if (e?.response?.status === 401) return null;
+    if (e?.response?.status === 401) {
+      console.log("[getMe] 401 => null");
+      return null;
+    }
     throw e;
   }
 }
@@ -36,7 +62,6 @@ export async function postEmailRegister(payload: { email: string; password: stri
   return data;
 }
 
-// backend crea la cookie httpOnly aquí
 export async function postSessionLogin(payload: { id_token: string }) {
   const { data } = await api.post("/auth/session/login", payload);
   return data;

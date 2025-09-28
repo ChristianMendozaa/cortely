@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { EditModal } from "@/components/ui/edit-modal"
 import type { Site } from "@/lib/simulate-db"
+import { ProtectedPage } from "../protected-page"
 
 // Icons
 const ScaleIcon = () => (
@@ -349,6 +350,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
   }
 
   return (
+     <ProtectedPage>
     <div className="min-h-screen bg-black text-white">
       {/* Hero Section */}
       <section className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-black to-gray-800">
@@ -910,5 +912,6 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
         isSaving={isSaving}
       />
     </div>
+    </ProtectedPage>
   )
 }

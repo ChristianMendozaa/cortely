@@ -15,6 +15,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/lib/auth-store"
 import { validateEmail } from "@/lib/utils/validation"
+import { PublicOnly } from "@/components/PublicOnly"
 
 export default function SignUpPage() {
   const router = useRouter()
@@ -82,6 +83,7 @@ export default function SignUpPage() {
   }
 };
   return (
+    <PublicOnly>
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Header */}
@@ -279,5 +281,7 @@ export default function SignUpPage() {
         </Card>
       </div>
     </div>
+    <PublicOnly>
+
   )
 }
