@@ -18,7 +18,7 @@ import { validateEmail } from "@/lib/utils/validation"
 
 export default function SignUpPage() {
   const router = useRouter()
-  const { signUp, isLoading } = useAuthStore()
+  const { signUp, signInWithGoogle, isLoading } = useAuthStore();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -64,20 +64,23 @@ export default function SignUpPage() {
       return
     }
 
-    const result = await signUp(formData.name, formData.email, formData.password)
-
-    if (result.success) {
-      router.push("/onboarding")
-    } else {
-      setError(result.error || "Error al crear la cuenta")
-    }
+   const res = await signUp(formData.name, formData.email, formData.password);
+  if (res.success) {
+    router.push("/onboarding");
+  } else {
+    setError(res.error || "Error al crear la cuenta");
   }
+};
 
-  const handleGoogleSignUp = () => {
-    // Simular registro con Google
-    setError("Próximamente disponible")
+ const handleGoogleSignUp = async () => {
+  setError("");
+  const res = await signInWithGoogle();
+  if (res.success) {
+    router.push("/onboarding");
+  } else {
+    setError(res.error || "No se pudo continuar con Google");
   }
-
+};
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20 flex items-center justify-center p-4">
       <div className="w-full max-w-md">

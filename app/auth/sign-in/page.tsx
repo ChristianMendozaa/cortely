@@ -16,36 +16,38 @@ import { useAuthStore } from "@/lib/auth-store"
 
 export default function SignInPage() {
   const router = useRouter()
-  const { signIn, isLoading } = useAuthStore()
+  const { signIn, signInWithGoogle,isLoading } = useAuthStore()
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   })
   const [error, setError] = useState("")
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setError("");
 
-    if (!formData.email || !formData.password) {
-      setError("Por favor completa todos los campos")
-      return
-    }
-
-    const result = await signIn(formData.email, formData.password)
-
-    if (result.success) {
-      router.push("/app")
-    } else {
-      setError(result.error || "Error al iniciar sesión")
-    }
+  if (!formData.email || !formData.password) {
+    setError("Por favor completa todos los campos");
+    return;
   }
-
-  const handleGoogleSignIn = () => {
-    // Simular inicio de sesión con Google
-    setError("Próximamente disponible")
+  const res = await signIn(formData.email, formData.password);
+  if (res.success) {
+    router.push("/app");
+  } else {
+    setError(res.error || "Error al iniciar sesión");
   }
+};
 
+const handleGoogleSignIn = async () => {
+  setError("");
+  const res = await signInWithGoogle();
+  if (res.success) {
+    router.push("/app");
+  } else {
+    setError(res.error || "No se pudo iniciar con Google");
+  }
+};
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
