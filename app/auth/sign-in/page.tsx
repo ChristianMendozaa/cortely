@@ -13,6 +13,7 @@ import { ArrowLeft, Mail, Lock, Globe, AlertCircle } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/lib/auth-store"
+import { PublicOnly } from "@/components/PublicOnly"
 
 export default function SignInPage() {
   const router = useRouter()
@@ -49,6 +50,7 @@ const handleGoogleSignIn = async () => {
   }
 };
   return (
+    <PublicOnly>
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Header */}
@@ -188,5 +190,6 @@ const handleGoogleSignIn = async () => {
         </Card>
       </div>
     </div>
+    </PublicOnly>
   )
 }

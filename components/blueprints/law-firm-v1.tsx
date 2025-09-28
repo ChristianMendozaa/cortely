@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator"
 import { EditModal } from "@/components/ui/edit-modal"
 import type { Site } from "@/lib/simulate-db"
 import type { ListField } from "@/components/ui/edit-modal"
+import { ProtectedPage } from "../protected-page"
 
 // Icons
 const ScaleIcon = () => (
@@ -362,6 +363,7 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
   const mailHref = (email: string, subject = data.content?.hero?.title || data.name) => `mailto:${email}?subject=${encodeURIComponent(subject)}`
 
   return (
+     <ProtectedPage>
     <div className="min-h-screen bg-gray-900 text-white">
       {/* Header */}
       <header className={`bg-black/90 backdrop-blur-sm ${isEditing ? "relative" : "fixed"} w-full ${isEditing ? "" : "top-0"} ${isEditing ? "z-10" : "z-40"} border-b border-gray-800`}>
@@ -1210,5 +1212,6 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
         transformOut={editModal.transformOut}
       />
     </div>
+    </ProtectedPage>
   )
 }
