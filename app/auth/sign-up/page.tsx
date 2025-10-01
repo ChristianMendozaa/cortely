@@ -281,7 +281,7 @@ export default function SignUpPage() {
         </Card>
       </div>
     </div>
-    <PublicOnly>
+    </PublicOnly>
 
   )
 }
