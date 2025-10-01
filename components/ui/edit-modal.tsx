@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Trash2, UploadCloud } from "lucide-react"
 
-// EditModal.tsx
 type FieldType = "text" | "textarea" | "number" | "stringList" | "image"
 
 export type ListField = {
@@ -28,19 +27,22 @@ interface EditModalProps {
   onClose: () => void
   onSave: (value: any) => void
   title: string
-  type: "text" | "textarea" | "image" | "media" | "list"
+  /** TIPOS SOPORTADOS: ahora incluye "object" */
+  type: "text" | "textarea" | "image" | "media" | "list" | "object"
   value: any
   placeholder?: string
   mediaType?: "spotify" | "youtube" | "tiktok"
   onUploadImage?: (file: File) => Promise<{ id: string; url?: string }>
   imageMode?: "id" | "url"
   imageValueToUrl?: (value: string) => string
-  /** --- NUEVO: schema y transforms para listas --- */
+
+  /** --- Para listas (mismo que ya tenías) --- */
   listSchema?: { fields: ListField[]; addLabel?: string }
-  /** Convierte tu value interno -> array que el modal edita */
   transformIn?: (value: any) => any[]
-  /** Convierte el array editado del modal -> value interno */
   transformOut?: (items: any[]) => any
+
+  /** --- NUEVO: para objetos (varios campos sin lista) --- */
+  objectSchema?: { fields: ListField[] }
 }
 
 export function EditModal({
@@ -54,16 +56,26 @@ export function EditModal({
   mediaType,
   onUploadImage,
   imageMode = "id",
-  imageValueToUrl,            // 👈 AÑADIR
+  imageValueToUrl,
   listSchema,
   transformIn,
   transformOut,
+  objectSchema,
 }: EditModalProps) {
   const getDefaultValue = () => {
     switch (type) {
       case "list":
         if (Array.isArray(value)) return transformIn ? transformIn(value) : value
         return []
+      case "object":
+        // Un objeto plano con las claves del schema o el value recibido
+        if (value && typeof value === "object" && !Array.isArray(value)) return { ...value }
+        // Inicializa con campos vacíos según el schema
+        const base: Record<string, any> = {}
+        for (const f of (objectSchema?.fields || [])) {
+          base[f.key] = f.type === "stringList" ? [] : ""
+        }
+        return base
       default:
         return value ?? ""
     }
@@ -85,7 +97,7 @@ export function EditModal({
     setFilePreview(null)
   }, [value, isOpen, type])
 
-  // ------- helpers media (igual que ya tenías) -------
+  // ------- helpers media -------
   const validateUrl = (url: string) => {
     if (!url) return true
     switch (mediaType) {
@@ -122,7 +134,7 @@ export function EditModal({
     if (mediaType) setPreview(generatePreview(url))
   }
 
-  // ------- imágenes (igual que ya tenías) -------
+  // ------- imágenes -------
   const onFileSelected = (f: File | null) => {
     setFile(f)
     if (filePreview) URL.revokeObjectURL(filePreview)
@@ -135,11 +147,11 @@ export function EditModal({
   }, [])
   const onDragOver = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation() }
 
-  // ------- LIST helpers (nuevo) -------
+  // ------- LIST helpers -------
   const makeEmptyItem = () => {
     if (listSchema?.fields?.length) {
       return listSchema.fields.reduce((acc, f) => {
-        acc[f.key] = f.type === "stringList" ? [] : ""   // image => "", text/number => "", etc
+        acc[f.key] = f.type === "stringList" ? [] : ""
         return acc
       }, {} as Record<string, any>)
     }
@@ -151,17 +163,8 @@ export function EditModal({
     const current = Array.isArray(editValue) ? editValue : []
     setEditValue([...current, makeEmptyItem()])
   }
-  const removeListItem = (index: number) => {
-    if (type !== "list" || !Array.isArray(editValue)) return
-    setEditValue(editValue.filter((_: any, i: number) => i !== index))
-  }
-  const updateListItem = (index: number, field: string, v: string) => {
-    if (type !== "list" || !Array.isArray(editValue)) return
-    const updated = [...editValue]
-    updated[index] = { ...updated[index], [field]: v }
-    setEditValue(updated)
-  }
 
+  // ------- SAVE -------
   const handleSave = async () => {
     if (type === "media" && !isValidUrl) return
 
@@ -183,12 +186,10 @@ export function EditModal({
     if (type === "list") {
       let outputItems = Array.isArray(editValue) ? [...editValue] : []
 
-      // si el schema tiene imágenes e hicieron selección, súbelas primero
       const hasImageFields = (listSchema?.fields || []).some(f => f.type === "image")
       if (hasImageFields && onUploadImage) {
         setIsUploading(true)
         try {
-          // sube en serie por simplicidad (puedes paralelizar si quieres)
           for (let i = 0; i < outputItems.length; i++) {
             for (const f of (listSchema?.fields || [])) {
               if (f.type !== "image") continue
@@ -196,7 +197,6 @@ export function EditModal({
               const entry = fileMap[k]
               if (entry?.file) {
                 const res = await onUploadImage(entry.file)
-                // guarda id o url según imageMode
                 outputItems[i] = {
                   ...outputItems[i],
                   [f.key]: imageMode === "url" ? (res.url ?? "") : res.id
@@ -211,6 +211,35 @@ export function EditModal({
 
       const out = transformOut ? transformOut(outputItems) : outputItems
       onSave(out)
+      onClose()
+      return
+    }
+
+    if (type === "object") {
+      let outputObj = { ...(editValue || {}) }
+
+      const hasImageFields = (objectSchema?.fields || []).some(f => f.type === "image")
+      if (hasImageFields && onUploadImage) {
+        setIsUploading(true)
+        try {
+          for (const f of (objectSchema?.fields || [])) {
+            if (f.type !== "image") continue
+            const k = `obj:${f.key}`
+            const entry = fileMap[k]
+            if (entry?.file) {
+              const res = await onUploadImage(entry.file)
+              outputObj = {
+                ...outputObj,
+                [f.key]: imageMode === "url" ? (res.url ?? "") : res.id
+              }
+            }
+          }
+        } finally {
+          setIsUploading(false)
+        }
+      }
+
+      onSave(outputObj)
       onClose()
       return
     }
@@ -305,7 +334,7 @@ export function EditModal({
             <div>
               <div className="flex justify-between items-center mb-4">
                 <Label>Lista de elementos</Label>
-                <Button onClick={() => setEditValue([...(editValue || []), makeEmptyItem()])} size="sm">
+                <Button onClick={addListItem} size="sm">
                   <Plus className="w-4 h-4 mr-2" />
                   {listSchema?.addLabel || "Agregar"}
                 </Button>
@@ -323,6 +352,7 @@ export function EditModal({
 
                     {(listSchema?.fields || []).map((f) => {
                       const v = item?.[f.key]
+
                       if (f.type === "textarea") {
                         return (
                           <div key={f.key}>
@@ -354,7 +384,6 @@ export function EditModal({
                                 setEditValue(copy)
                               }}
                               placeholder={f.placeholder}
-                              // NUEVO: límites para numbers (rating)
                               min={f.type === "number" ? f.min : undefined}
                               max={f.type === "number" ? f.max : undefined}
                               step={f.type === "number" ? f.step : undefined}
@@ -363,7 +392,6 @@ export function EditModal({
                         )
                       }
 
-                      // Campo especial: lista de strings (alcances)
                       if (f.type === "stringList") {
                         const list = Array.isArray(v) ? v : []
                         const update = (next: string[]) => {
@@ -396,12 +424,7 @@ export function EditModal({
                                   </Button>
                                 </div>
                               ))}
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => update([...list, ""])}
-                              >
+                              <Button type="button" variant="outline" size="sm" onClick={() => update([...list, ""])}>
                                 <Plus className="w-4 h-4 mr-2" />
                                 Añadir elemento
                               </Button>
@@ -472,6 +495,137 @@ export function EditModal({
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {type === "object" && (
+            <div className="space-y-4">
+              {(objectSchema?.fields || []).map((f) => {
+                const v = editValue?.[f.key]
+
+                if (f.type === "textarea") {
+                  return (
+                    <div key={f.key}>
+                      <Label>{f.label}</Label>
+                      <Textarea
+                        value={v || ""}
+                        onChange={(e) => setEditValue((prev: any) => ({ ...prev, [f.key]: e.target.value }))}
+                        placeholder={f.placeholder}
+                        rows={3}
+                      />
+                    </div>
+                  )
+                }
+
+                if (f.type === "number" || f.type === "text" || !f.type) {
+                  return (
+                    <div key={f.key}>
+                      <Label>{f.label}</Label>
+                      <Input
+                        type={f.type === "number" ? "number" : "text"}
+                        value={v ?? ""}
+                        onChange={(e) => setEditValue((prev: any) => ({ ...prev, [f.key]: e.target.value }))}
+                        placeholder={f.placeholder}
+                        min={f.type === "number" ? f.min : undefined}
+                        max={f.type === "number" ? f.max : undefined}
+                        step={f.type === "number" ? f.step : undefined}
+                      />
+                    </div>
+                  )
+                }
+
+                if (f.type === "stringList") {
+                  const list = Array.isArray(v) ? v : []
+                  const update = (next: string[]) => setEditValue((prev: any) => ({ ...prev, [f.key]: next }))
+
+                  return (
+                    <div key={f.key}>
+                      <Label>{f.label}</Label>
+                      <div className="space-y-2">
+                        {list.map((s, i) => (
+                          <div key={i} className="flex gap-2">
+                            <Input
+                              value={s}
+                              onChange={(e) => {
+                                const next = [...list]
+                                next[i] = e.target.value
+                                update(next)
+                              }}
+                              placeholder={f.placeholder || "Elemento"}
+                            />
+                            <Button variant="destructive" size="sm" onClick={() => update(list.filter((_, ii) => ii !== i))}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ))}
+                        <Button type="button" variant="outline" size="sm" onClick={() => update([...list, ""])}>
+                          <Plus className="w-4 h-4 mr-2" />
+                          Añadir elemento
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                }
+
+                if (f.type === "image") {
+                  const key = `obj:${f.key}`
+                  const current = fileMap[key]
+
+                  const onPick = (picked: File | null) => {
+                    if (!picked) {
+                      const next = { ...fileMap }
+                      delete next[key]
+                      setFileMap(next)
+                      return
+                    }
+                    const preview = URL.createObjectURL(picked)
+                    setFileMap(prev => ({ ...prev, [key]: { file: picked, preview } }))
+                  }
+
+                  const storedSrc =
+                    typeof v === "string" && v
+                      ? (imageValueToUrl ? imageValueToUrl(v) : v)
+                      : null
+
+                  return (
+                    <div key={f.key}>
+                      <Label>{f.label}</Label>
+                      <div
+                        className="border-2 border-dashed rounded-md p-4 text-center cursor-pointer hover:bg-muted/30"
+                        onClick={() => document.getElementById(`edit-obj-image-${f.key}`)?.click()}
+                        onDragOver={(e) => { e.preventDefault(); e.stopPropagation() }}
+                        onDrop={(e) => {
+                          e.preventDefault(); e.stopPropagation()
+                          const picked = e.dataTransfer.files?.[0]
+                          if (picked) onPick(picked)
+                        }}
+                      >
+                        <UploadCloud className="w-5 h-5 mx-auto mb-1" />
+                        <p className="text-xs text-muted-foreground">Arrastra una imagen o haz clic para seleccionar</p>
+                        <input
+                          id={`edit-obj-image-${f.key}`}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => onPick(e.target.files?.[0] ?? null)}
+                        />
+                      </div>
+
+                      {(current?.preview || storedSrc) && (
+                        <div className="mt-2 rounded overflow-hidden border">
+                          <img
+                            src={current?.preview || storedSrc || "/placeholder.svg"}
+                            alt="Preview"
+                            className="max-w-full h-36 object-cover"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
+
+                return null
+              })}
             </div>
           )}
         </div>
