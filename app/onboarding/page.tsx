@@ -31,10 +31,8 @@ import { validateNickname, validateWhatsApp } from "@/lib/utils/validation"
 import { db } from "@/lib/simulate-db"
 
 const STEPS = [
-  { id: 1, title: "Plan", description: "Elige tu plan" },
-  { id: 2, title: "Nickname", description: "URL personalizada" },
-  { id: 3, title: "Plantilla", description: "Diseño base" },
-  { id: 4, title: "Datos", description: "Información básica" },
+  { id: 1, title: "Nickname", description: "URL personalizada" },
+  { id: 2, title: "Plantilla", description: "Diseño base" },
 ]
 
 export default function OnboardingPage() {
@@ -81,7 +79,7 @@ function OnboardingContent() {
 
   useEffect(() => {
     if (user) {
-      loadSubscription(user.id)
+      loadSubscription(user.uid)
     }
   }, [user, loadSubscription])
 
@@ -134,13 +132,6 @@ function OnboardingContent() {
     setError("")
 
     if (currentStep === 1) {
-      // Validar plan
-      if (!formData.plan) {
-        setError("Selecciona un plan")
-        return
-      }
-      setCurrentStep(2)
-    } else if (currentStep === 2) {
       // Validar nickname
       if (!formData.nickname) {
         setError("Ingresa un nickname")
@@ -152,29 +143,8 @@ function OnboardingContent() {
         return
       }
 
-      setCurrentStep(3)
-    } else if (currentStep === 3) {
-      // Validar plantilla (solo hay una por ahora)
-      setCurrentStep(4)
-    } else if (currentStep === 4) {
-      // Validar datos básicos y crear sitio
-      if (!formData.businessName) {
-        setError("Ingresa el nombre de tu negocio")
-        return
-      }
-
-      if (!formData.description) {
-        setError("Ingresa una descripción")
-        return
-      }
-
-      if (formData.whatsapp) {
-        const whatsappValidation = validateWhatsApp(formData.whatsapp)
-        if (!whatsappValidation.isValid) {
-          setError(whatsappValidation.error || "WhatsApp inválido")
-          return
-        }
-      }
+      setCurrentStep(2)
+    } else if (currentStep === 2) {
 
       await createSiteAndFinish()
     }
@@ -187,7 +157,7 @@ function OnboardingContent() {
 
     try {
       const newSite = await createSite({
-        ownerId: user.id,
+        ownerId: user.uid,
         nickname: formData.nickname,
         template: formData.template,
         status: "draft",
@@ -284,18 +254,16 @@ function OnboardingContent() {
             {STEPS.map((step) => (
               <div
                 key={step.id}
-                className={`flex items-center gap-2 ${
-                  step.id <= currentStep ? "text-primary" : "text-muted-foreground"
-                }`}
+                className={`flex items-center gap-2 ${step.id <= currentStep ? "text-primary" : "text-muted-foreground"
+                  }`}
               >
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                    step.id < currentStep
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${step.id < currentStep
+                    ? "bg-primary text-primary-foreground"
+                    : step.id === currentStep
                       ? "bg-primary text-primary-foreground"
-                      : step.id === currentStep
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground"
-                  }`}
+                      : "bg-muted text-muted-foreground"
+                    }`}
                 >
                   {step.id < currentStep ? <Check className="w-4 h-4" /> : step.id}
                 </div>
@@ -323,90 +291,8 @@ function OnboardingContent() {
               </Alert>
             )}
 
-            {/* Step 1: Plan Selection */}
+            {/* Step 1: Nickname */}
             {currentStep === 1 && (
-              <div className="space-y-4">
-                <div className="grid gap-4">
-                  <div
-                    className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                      formData.plan === "page" ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
-                    }`}
-                    onClick={() => setFormData({ ...formData, plan: "page" })}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-semibold">Página</h3>
-                        <p className="text-sm text-muted-foreground">Perfecto para empezar</p>
-                        <p className="text-lg font-bold mt-1">$29/mes</p>
-                      </div>
-                      <div className="w-4 h-4 rounded-full border-2 border-primary flex items-center justify-center">
-                        {formData.plan === "page" && <div className="w-2 h-2 bg-primary rounded-full" />}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                      formData.plan === "page+chatbot"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                    onClick={() => setFormData({ ...formData, plan: "page+chatbot" })}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold">Página + Chatbot</h3>
-                          <Badge variant="secondary" className="text-xs">
-                            Popular
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">Para negocios que quieren más</p>
-                        <p className="text-lg font-bold mt-1">$49/mes</p>
-                      </div>
-                      <div className="w-4 h-4 rounded-full border-2 border-primary flex items-center justify-center">
-                        {formData.plan === "page+chatbot" && <div className="w-2 h-2 bg-primary rounded-full" />}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                      formData.plan === "custom"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                    onClick={() => setFormData({ ...formData, plan: "custom" })}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-semibold">A Medida</h3>
-                        <p className="text-sm text-muted-foreground">Soluciones personalizadas</p>
-                        <p className="text-lg font-bold mt-1">Consultar</p>
-                      </div>
-                      <div className="w-4 h-4 rounded-full border-2 border-primary flex items-center justify-center">
-                        {formData.plan === "custom" && <div className="w-2 h-2 bg-primary rounded-full" />}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6 p-4 bg-muted/30 rounded-lg">
-                  <h4 className="font-medium mb-3">¿Cómo quieres continuar?</h4>
-                  <PaymentButtons
-                    plan={formData.plan}
-                    showTrialOption={formData.plan !== "custom"}
-                    onTrialStart={() => {
-                      // Continue to next step after trial starts
-                      setCurrentStep(2)
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: Nickname */}
-            {currentStep === 2 && (
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="nickname">Nickname para tu URL</Label>
@@ -475,8 +361,8 @@ function OnboardingContent() {
               </div>
             )}
 
-            {/* Step 3: Template */}
-            {currentStep === 3 && (
+            {/* Step 2: Template */}
+            {currentStep === 2 && (
               <div className="space-y-4">
                 <div className="text-center">
                   <p className="text-muted-foreground mb-6">Elige la plantilla que mejor se adapte a tu negocio</p>
@@ -484,11 +370,10 @@ function OnboardingContent() {
 
                 <div className="grid gap-4">
                   <div
-                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                      formData.template === "mei-hoff-v1"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
+                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${formData.template === "mei-hoff-v1"
+                      ? "border-primary bg-primary/5"
+                      : "border-border hover:border-primary/50"
+                      }`}
                     onClick={() => setFormData({ ...formData, template: "mei-hoff-v1" })}
                   >
                     <div className="flex items-center gap-4">
@@ -513,11 +398,10 @@ function OnboardingContent() {
                   </div>
 
                   <div
-                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                      formData.template === "content-creator-v1"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
+                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${formData.template === "content-creator-v1"
+                      ? "border-primary bg-primary/5"
+                      : "border-border hover:border-primary/50"
+                      }`}
                     onClick={() => setFormData({ ...formData, template: "content-creator-v1" })}
                   >
                     <div className="flex items-center gap-4">
@@ -544,11 +428,10 @@ function OnboardingContent() {
                   </div>
 
                   <div
-                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                      formData.template === "lawyer-v1"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
+                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${formData.template === "lawyer-v1"
+                      ? "border-primary bg-primary/5"
+                      : "border-border hover:border-primary/50"
+                      }`}
                     onClick={() => setFormData({ ...formData, template: "lawyer-v1" })}
                   >
                     <div className="flex items-center gap-4">
@@ -573,11 +456,10 @@ function OnboardingContent() {
                   </div>
 
                   <div
-                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                      formData.template === "law-firm-v1"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
+                    className={`border rounded-lg p-4 cursor-pointer transition-colors ${formData.template === "law-firm-v1"
+                      ? "border-primary bg-primary/5"
+                      : "border-border hover:border-primary/50"
+                      }`}
                     onClick={() => setFormData({ ...formData, template: "law-firm-v1" })}
                   >
                     <div className="flex items-center gap-4">
@@ -598,107 +480,6 @@ function OnboardingContent() {
                       <div className="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center">
                         {formData.template === "law-firm-v1" && <div className="w-3 h-3 bg-primary rounded-full" />}
                       </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Step 4: Business Data */}
-            {currentStep === 4 && (
-              <div className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="businessName">Nombre de tu negocio *</Label>
-                  <div className="relative">
-                    <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="businessName"
-                      type="text"
-                      placeholder="Mi Negocio Increíble"
-                      className="pl-10"
-                      value={formData.businessName}
-                      onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="description">Descripción *</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Describe brevemente qué hace tu negocio..."
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows={3}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="whatsapp">WhatsApp (opcional)</Label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="whatsapp"
-                      type="tel"
-                      placeholder="+52 1234567890"
-                      className="pl-10"
-                      value={formData.whatsapp}
-                      onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground">Incluye el código de país (ej: +52 para México)</p>
-                </div>
-
-                <div className="space-y-4">
-                  <Label>Redes sociales (opcional)</Label>
-
-                  <div className="space-y-3">
-                    <div className="relative">
-                      <Instagram className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        type="text"
-                        placeholder="@tu_instagram"
-                        className="pl-10"
-                        value={formData.social.instagram}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            social: { ...formData.social, instagram: e.target.value },
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="relative">
-                      <Facebook className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        type="text"
-                        placeholder="tu_facebook"
-                        className="pl-10"
-                        value={formData.social.facebook}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            social: { ...formData.social, facebook: e.target.value },
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="relative">
-                      <Twitter className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        type="text"
-                        placeholder="@tu_twitter"
-                        className="pl-10"
-                        value={formData.social.twitter}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            social: { ...formData.social, twitter: e.target.value },
-                          })
-                        }
-                      />
                     </div>
                   </div>
                 </div>

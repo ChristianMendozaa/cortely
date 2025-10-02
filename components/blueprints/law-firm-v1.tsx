@@ -93,6 +93,7 @@ interface LawFirmV1Props {
 
 // Datos por defecto (los mismos que compartiste)
 const defaultLawFirmData = {
+  blueprint: "law-firm-v1",
   name: "Pérez & Asociados",
   description: "Firma de abogados especializada en derecho corporativo, civil y laboral",
   content: {

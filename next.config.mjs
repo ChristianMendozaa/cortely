@@ -7,8 +7,7 @@ const nextConfig = {
   // 🔁 Reescribe /api/* a tu backend (mejor para cookies httpOnly y evita CORS)
   async rewrites() {
     const backend =
-      process.env.NEXT_PUBLIC_BACKEND_URL ||
-      "https://auth-google-c.vercel.app"; // <- tu backend por defecto
+      process.env.NEXT_PUBLIC_BACKEND_AUTH_URL;
 
     return [
       {

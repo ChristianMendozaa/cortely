@@ -69,13 +69,13 @@ function DashboardContent() {
   const [analytics, setAnalytics] = useState<Record<string, { views: number; whatsappClicks: number }>>({})
   const [error, setError] = useState<string | null>(null)
 
-  console.log("[v0] Dashboard component mounted, user:", user?.name)
+  console.log("[v0] Dashboard component mounted, user:", user?.displayName)
 
   useEffect(() => {
     if (user) {
-      console.log("[v0] Loading user data for:", user.id)
-      loadUserSites(user.id)
-      loadSubscription(user.id)
+      console.log("[v0] Loading user data for:", user.uid)
+      loadUserSites(user.uid)
+      loadSubscription(user.uid)
       loadAnalytics()
       setIsLoading(false)
     }
@@ -84,7 +84,7 @@ function DashboardContent() {
   const loadAnalytics = () => {
     if (!user) return
 
-    const userSites = db.getSitesByOwner(user.id)
+    const userSites = db.getSitesByOwner(user.uid)
     const analyticsData: Record<string, { views: number; whatsappClicks: number }> = {}
 
     userSites.forEach((site) => {
@@ -158,16 +158,37 @@ function DashboardContent() {
                   className="flex items-center gap-2"
                   onClick={() => console.log("[v0] Profile dropdown clicked")}
                 >
-                  <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
-                    <User className="w-4 h-4" />
-                  </div>
-                  <span className="hidden sm:inline max-w-24 truncate">{user?.name}</span>
+                  {user?.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || "Foto de perfil"}
+                      className="w-8 h-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+                      <User className="w-4 h-4" />
+                    </div>
+                  )}
+                  <span className="hidden sm:inline max-w-24 truncate">{user?.displayName}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <div className="px-2 py-1.5">
-                  <p className="text-sm font-medium truncate">{user?.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                <div className="px-3 py-2 flex items-center gap-3">
+                  {user?.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || "Foto de perfil"}
+                      className="w-10 h-10 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 bg-muted rounded-full flex items-center justify-center">
+                      <User className="w-5 h-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{user?.displayName}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                  </div>
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
