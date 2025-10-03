@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { EditModal } from "@/components/ui/edit-modal"
-import type { Site } from "@/lib/simulate-db"
 import { ProtectedPage } from "../protected-page"
 
 // Icons
@@ -141,10 +140,17 @@ function buildMailto(email?: string, subject?: string, body?: string) {
   return `mailto:${email}${qs ? `?${qs}` : ""}`
 }
 
+type LawyerData = {
+  blueprint: "lawyer-v1"
+  name?: string
+  description?: string
+  content?: Record<string, any>
+}
+
 interface LawyerV1Props {
-  site: Site
+  site: { template: string; status?: "draft" | "published" | "paused"; data: LawyerData }
   isEditing?: boolean
-  onUpdate?: (updates: Partial<Site["data"]>) => void
+  onUpdate?: (updates: LawyerData) => void
 }
 
 const genId = () => Math.random().toString(36).slice(2, 10)
@@ -175,131 +181,6 @@ function MapEmbed({
       />
     </div>
   );
-}
-
-// Datos por defecto para la plantilla de abogado
-const defaultLawyerData = {
-  blueprint: "lawyer-v1",
-  name: "Dra. Sarah Chen",
-  description: "Abogado especialista en derecho civil y laboral",
-  content: {
-    hero: {
-      title: "Dra. Sarah Chen",
-      subtitle: "Abogado especialista en Derecho Civil y Laboral",
-      slogan: "Justicia, experiencia y confianza a tu servicio",
-      ctaText: "Agendar consulta",
-      ctaEmailText: "Contactar",
-      profileImage: "Ixt8asdNmFfb8mAswoyQ",
-    },
-    profile: {
-      title: "Perfil Profesional",
-      headings: {
-        biography: "Biografía",
-        education: "Formación Académica",
-        membership: "Colegiación",
-        certifications: "Certificaciones",
-      },
-      biography:
-        "Con más de 15 años de experiencia en el ejercicio del derecho, me especializo en brindar asesoría legal integral con un enfoque personalizado y resultados efectivos.",
-      education: [
-        { degree: "Licenciatura en Derecho", institution: "Universidad Nacional", year: "2008" },
-        { degree: "Maestría en Derecho Civil", institution: "Universidad Autónoma", year: "2012" },
-      ],
-      certifications: [
-        { name: "Certificación en Mediación", institution: "Colegio de Abogados", year: "2015" },
-        { name: "Especialización en Derecho Laboral", institution: "Instituto Jurídico", year: "2018" },
-      ],
-      membership: {
-        college: "Colegio de Abogados del Estado",
-        number: "12345",
-        since: "2008",
-      },
-    },
-    services: {
-      title: "Áreas de Especialización",
-      categories: [
-        {
-          id: "civil",
-          title: "Derecho Civil",
-          description: "Contratos, responsabilidad civil, daños y perjuicios",
-          scopeTitle: "Alcances",
-          scope: ["Contratos civiles", "Responsabilidad extracontractual", "Daños y perjuicios", "Derecho de familia"],
-        },
-        {
-          id: "laboral",
-          title: "Derecho Laboral",
-          description: "Despidos, demandas laborales, negociación colectiva",
-          scopeTitle: "Alcances",
-          scope: ["Despidos injustificados", "Demandas laborales", "Negociación colectiva", "Accidentes de trabajo"],
-        },
-        {
-          id: "penal",
-          title: "Derecho Penal",
-          description: "Defensa penal, delitos menores y mayores",
-          scopeTitle: "Alcances",
-          scope: [
-            "Defensa penal",
-            "Delitos contra la propiedad",
-            "Delitos contra las personas",
-            "Recursos de apelación",
-          ],
-        },
-      ],
-    },
-    testimonials: {
-      title: "Testimonios de Clientes",
-      items: [
-        {
-          id: "1",
-          name: "María González",
-          case: "Caso de despido injustificado",
-          testimonial:
-            "Excelente profesional, logró resolver mi caso de manera exitosa y siempre me mantuvo informada del proceso.",
-          rating: 4,
-        },
-        {
-          id: "2",
-          name: "Carlos Rodríguez",
-          case: "Demanda civil por daños",
-          testimonial:
-            "Su experiencia y dedicación fueron clave para obtener una resolución favorable. Altamente recomendado.",
-          rating: 5,
-        },
-      ],
-    },
-    awards: {
-      title: "Reconocimientos",
-      items: [
-        {
-          id: "1",
-          title: "Mejor Abogado Laboralista del Año",
-          description: "Reconocimiento otorgado por el Colegio de Abogados por excelencia en derecho laboral",
-          year: "2023",
-          image: "OyZJrdvhxaDi1iSEHAfh",
-        },
-        {
-          id: "2",
-          title: "Certificación de Excelencia Profesional",
-          description: "Certificación por servicios legales de alta calidad y ética profesional",
-          year: "2022",
-          image: "4wqnRNBj8ok0UWExDVmS",
-        },
-      ],
-    },
-    contact: {
-      title: "Contacto",
-      whatsapp: "+52 1234567890",
-      email: "contacto@sarahchenabogado.com",
-      hours: "Lunes a Viernes: 9:00 - 18:00",
-      address: {
-        text: "Av. Reforma 123, Col. Centro, Ciudad de México",
-        url: "https://maps.app.goo.gl/DTUgh91ovVWKmWks6",
-      }
-    },
-    legal: {
-      fees: "Honorarios a presupuesto según la complejidad del caso",
-    },
-  },
 }
 
 export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1Props) {
@@ -336,42 +217,34 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
     return /^https?:\/\//i.test(value) ? value : `${IMG_BASE}/${value}`;
   };
 
-  const data = {
-    ...defaultLawyerData,
-    content: {
-      ...defaultLawyerData.content,
-      hero: { ...defaultLawyerData.content.hero },
-      profile: { ...defaultLawyerData.content.profile },
-      services: { ...defaultLawyerData.content.services },
-      testimonials: { ...defaultLawyerData.content.testimonials },
-      awards: { ...defaultLawyerData.content.awards },
-      contact: { ...defaultLawyerData.content.contact },
-      legal: { ...defaultLawyerData.content.legal },
-    },
-  }
+  const data = (site?.data ?? { blueprint: "lawyer-v1" }) as LawyerData
+
+  // aliases seguros (evitan crasheos si falta algo)
+  const content = data?.content ?? {}
+  const hero = content?.hero ?? {}
+  const profile = content?.profile ?? {}
+  const services = content?.services ?? {}
+  const testimonials = content?.testimonials ?? {}
+  const awards = content?.awards ?? {}
+  const contact = content?.contact ?? {}
+  const legal = content?.legal ?? {}
 
   const handleCTAWhatsApp = () => {
     if (isEditing) return
-    const phone = data.content.contact.whatsapp || data.whatsapp
-    const msg = `Hola ${data.content.hero.title}, me gustaría agendar una consulta.`
+    const phone = contact?.whatsapp
+    const msg = `Hola ${hero?.title ?? data?.name ?? ""}, me gustaría agendar una consulta.`
     const url = buildWhatsAppLink(phone, msg)
-    if (!url) {
-      console.warn("WhatsApp no configurado")
-      return
-    }
+    if (!url) return console.warn("WhatsApp no configurado")
     window.open(url, "_blank", "noopener,noreferrer")
   }
 
   const handleCTAEmail = () => {
     if (isEditing) return
-    const email = data.content.contact.email
-    const subject = `Consulta legal para ${data.content.hero.title}`
+    const email = contact?.email
+    const subject = `Consulta legal para ${hero?.title ?? data?.name ?? ""}`
     const body = `Hola,\n\nMe gustaría consultar sobre un tema legal.\n\nGracias.`
     const url = buildMailto(email, subject, body)
-    if (!url) {
-      console.warn("Email no configurado")
-      return
-    }
+    if (!url) return console.warn("Email no configurado")
     window.location.href = url
   }
 
@@ -394,20 +267,22 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
     if (!onUpdate) return
     setIsSaving(true)
     try {
-      // Si el modal trajo transformOut (solo para listas), úsalo
       const valueToSave =
         editModal.type === "list" && editModal.transformOut
           ? editModal.transformOut(newValue)
           : newValue
 
-      const fieldPath = editModal.field.split(".")
-      const updates: any = { ...data }
-      let current = updates
-      for (let i = 0; i < fieldPath.length - 1; i++) {
-        if (!current[fieldPath[i]]) current[fieldPath[i]] = {}
-        current = current[fieldPath[i]]
+      // clona data actual o crea base mínima
+      const updates: LawyerData = structuredClone(data ?? { blueprint: "lawyer-v1", content: {} })
+      const path = editModal.field.split(".")
+      let curr: any = updates
+
+      for (let i = 0; i < path.length - 1; i++) {
+        const key = path[i]
+        if (curr[key] == null || typeof curr[key] !== "object") curr[key] = {}
+        curr = curr[key]
       }
-      current[fieldPath[fieldPath.length - 1]] = valueToSave
+      curr[path[path.length - 1]] = valueToSave
 
       onUpdate(updates)
       setEditModal({ isOpen: false, type: "", field: "", value: "", title: "" })
@@ -415,7 +290,6 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
       setIsSaving(false)
     }
   }
-
 
   const EditableElement = ({
     children,
@@ -456,726 +330,707 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
     )
   }
 
+  const PageShell = ({ children }: { children: React.ReactNode }) =>
+    isEditing ? <ProtectedPage>{children}</ProtectedPage> : <>{children}</>
+
   return (
-    <ProtectedPage>
-      <div className="min-h-screen bg-black text-white">
-        {/* Hero Section */}
-        <section className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-black to-gray-800">
-          <div className="absolute inset-0 bg-black/50"></div>
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div className="max-w-4xl mx-auto text-center">
-              <div className="mb-8">
+    <PageShell>
+      <ProtectedPage>
+        <div className="min-h-screen bg-black text-white">
+          {/* Hero Section */}
+          <section className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-black to-gray-800">
+            <div className="absolute inset-0 bg-black/50"></div>
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+              <div className="max-w-4xl mx-auto text-center">
+                <div className="mb-8">
+                  <EditableElement
+                    type="image"
+                    field="content.hero.profileImage"
+                    value={content.hero.profileImage}
+                    title="Foto de perfil"
+                    className="inline-block"
+                  >
+                    <img
+                      src={
+                        // usa ID si existe; si tu data vieja trae profileImage (URL), igual funciona
+                        toImgUrl(content.hero.profileImage || content.hero.profileImage)
+                      }
+                      alt="Foto profesional"
+                      className="w-32 h-32 sm:w-40 sm:h-40 rounded-full mx-auto border-4 border-white/20 shadow-2xl object-cover"
+                    />
+                  </EditableElement>
+                </div>
+
                 <EditableElement
-                  type="image"
-                  field="content.hero.profileImage"
-                  value={data.content.hero.profileImage}
-                  title="Foto de perfil"
-                  className="inline-block"
+                  type="text"
+                  field="content.hero.title"
+                  value={content.hero.title}
+                  title="Nombre completo"
                 >
-                  <img
-                    src={
-                      // usa ID si existe; si tu data vieja trae profileImage (URL), igual funciona
-                      toImgUrl(data.content.hero.profileImage || data.content.hero.profileImage)
-                    }
-                    alt="Foto profesional"
-                    className="w-32 h-32 sm:w-40 sm:h-40 rounded-full mx-auto border-4 border-white/20 shadow-2xl object-cover"
-                  />
+                  <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 text-white">{content.hero.title}</h1>
                 </EditableElement>
-              </div>
 
-              <EditableElement
-                type="text"
-                field="content.hero.title"
-                value={data.content.hero.title}
-                title="Nombre completo"
-              >
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 text-white">{data.content.hero.title}</h1>
-              </EditableElement>
-
-              <EditableElement
-                type="text"
-                field="content.hero.subtitle"
-                value={data.content.hero.subtitle}
-                title="Especialidad"
-              >
-                <p className="text-xl sm:text-2xl text-gray-300 mb-6">{data.content.hero.subtitle}</p>
-              </EditableElement>
-
-              <EditableElement type="text" field="content.hero.slogan" value={data.content.hero.slogan} title="Eslogan">
-                <p className="text-lg text-gray-400 mb-8 max-w-2xl mx-auto">{data.content.hero.slogan}</p>
-              </EditableElement>
-
-              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                {/* CTA WhatsApp */}
-                <Button
-                  size="lg"
-                  className="bg-white text-black hover:bg-gray-200 px-8 py-3 text-lg font-semibold w-full sm:w-auto"
-                  onClick={handleCTAWhatsApp}
+                <EditableElement
+                  type="text"
+                  field="content.hero.subtitle"
+                  value={content.hero.subtitle}
+                  title="Especialidad"
                 >
-                  <PhoneIcon />
-                  <EditableElement
-                    type="text"
-                    field="content.hero.ctaText"
-                    value={data.content.hero.ctaText}
-                    title="Texto del botón principal"
-                    className="ml-2"
-                  >
-                    {data.content.hero.ctaText}
-                  </EditableElement>
-                </Button>
+                  <p className="text-xl sm:text-2xl text-gray-300 mb-6">{content.hero.subtitle}</p>
+                </EditableElement>
 
-                {/* CTA Email */}
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="border-white text-white hover:bg-white hover:text-black px-8 py-3 text-lg w-full sm:w-auto bg-transparent"
-                  onClick={handleCTAEmail}
-                >
-                  <MailIcon />
-                  <EditableElement
-                    type="text"
-                    field="content.hero.ctaEmailText"
-                    value={data.content.hero.ctaEmailText}
-                    title="Texto del botón de contacto"
-                    className="ml-2"
+                <EditableElement type="text" field="content.hero.slogan" value={content.hero.slogan} title="Eslogan">
+                  <p className="text-lg text-gray-400 mb-8 max-w-2xl mx-auto">{content.hero.slogan}</p>
+                </EditableElement>
+
+                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                  {/* CTA WhatsApp */}
+                  <Button
+                    size="lg"
+                    className="bg-white text-black hover:bg-gray-200 px-8 py-3 text-lg font-semibold w-full sm:w-auto"
+                    onClick={handleCTAWhatsApp}
                   >
-                    {data.content.hero.ctaEmailText}
-                  </EditableElement>
-                </Button>
+                    <PhoneIcon />
+                    <EditableElement
+                      type="text"
+                      field="content.hero.ctaText"
+                      value={content.hero.ctaText}
+                      title="Texto del botón principal"
+                      className="ml-2"
+                    >
+                      {content.hero.ctaText}
+                    </EditableElement>
+                  </Button>
+
+                  {/* CTA Email */}
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="border-white text-white hover:bg-white hover:text-black px-8 py-3 text-lg w-full sm:w-auto bg-transparent"
+                    onClick={handleCTAEmail}
+                  >
+                    <MailIcon />
+                    <EditableElement
+                      type="text"
+                      field="content.hero.ctaEmailText"
+                      value={content.hero.ctaEmailText}
+                      title="Texto del botón de contacto"
+                      className="ml-2"
+                    >
+                      {content.hero.ctaEmailText}
+                    </EditableElement>
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Profile Section */}
-        <section className="py-16 sm:py-20 bg-gray-900">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
-              <EditableElement
-                type="text"
-                field="content.profile.title"
-                value={data.content.profile.title}
-                title="Título de la sección"
-              >
-                <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{data.content.profile.title}</h2>
-              </EditableElement>
+          {/* Profile Section */}
+          <section className="py-16 sm:py-20 bg-gray-900">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="max-w-6xl mx-auto">
+                <EditableElement
+                  type="text"
+                  field="content.profile.title"
+                  value={content.profile.title}
+                  title="Título de la sección"
+                >
+                  <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{content.profile.title}</h2>
+                </EditableElement>
 
-              <div className="grid lg:grid-cols-2 gap-12">
-                <div>
-                  <h3 className="text-2xl font-semibold mb-6 flex items-center">
-                    <ScaleIcon />
-                    <EditableElement
-                      type="text"
-                      field="content.profile.headings.biography"
-                      value={data.content.profile.headings?.biography}
-                      title="Título: Biografía"
-                      className="ml-3"
-                    >
-                      {data.content.profile.headings?.biography}
-                    </EditableElement>
-                  </h3>
-                  <EditableElement
-                    type="textarea"
-                    field="content.profile.biography"
-                    value={data.content.profile.biography}
-                    title="Biografía profesional"
-                  >
-                    <p className="text-gray-300 text-lg leading-relaxed">{data.content.profile.biography}</p>
-                  </EditableElement>
-
-                  <div className="mt-8">
-                    <EditableElement
-                      type="text"
-                      field="content.profile.headings.membership"
-                      value={data.content.profile.headings?.membership}
-                      title="Título: Colegiación"
-                    >
-                      <h4 className="text-xl font-semibold mb-4">
-                        {data.content.profile.headings?.membership}
-                      </h4>
-                    </EditableElement>
-                    <div className="bg-gray-800 p-4 rounded-lg">
-                      <EditableElement
-                        type="text"
-                        field="content.profile.membership.college"
-                        value={data.content.profile.membership.college}
-                        title="Colegio de abogados"
-                      >
-                        <p className="text-gray-300">{data.content.profile.membership.college}</p>
-                      </EditableElement>
-                      <EditableElement
-                        type="text"
-                        field="content.profile.membership.number"
-                        value={data.content.profile.membership.number}
-                        title="Número de colegiado"
-                      >
-                        <p className="text-gray-400">Número: {data.content.profile.membership.number}</p>
-                      </EditableElement>
-                      <EditableElement
-                        type="text"
-                        field="content.profile.membership.since"
-                        value={data.content.profile.membership.since}
-                        title="Año de colegiación"
-                      >
-                        <p className="text-gray-400">Desde: {data.content.profile.membership.since}</p>
-                      </EditableElement>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-8">
+                <div className="grid lg:grid-cols-2 gap-12">
                   <div>
                     <h3 className="text-2xl font-semibold mb-6 flex items-center">
-                      <GavelIcon />
+                      <ScaleIcon />
                       <EditableElement
                         type="text"
-                        field="content.profile.headings.education"
-                        value={data.content.profile.headings?.education}
-                        title="Título: Formación Académica"
+                        field="content.profile.headings.biography"
+                        value={content.profile.headings?.biography}
+                        title="Título: Biografía"
                         className="ml-3"
                       >
-                        {data.content.profile.headings?.education}
+                        {content.profile.headings?.biography}
                       </EditableElement>
                     </h3>
-                    {/* Formación Académica */}
-                    <div
-                      className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
-                      onClick={() =>
-                        isEditing &&
-                        openEditModal(
-                          "list",
-                          "content.profile.education",
-                          data.content.profile.education,        // <-- usa el array original
-                          "Formación académica",
-                          {
-                            // el modal renderiza estos campos por item
-                            listSchema: {
-                              addLabel: "Agregar formación",
-                              fields: [
-                                { key: "degree", label: "Título/Grado" },
-                                { key: "institution", label: "Institución" },
-                                { key: "year", label: "Año", placeholder: "2012" },
-                              ],
-                            },
-                            // Como el shape interno YA tiene degree/institution/year,
-                            // no necesitamos transforms: el modal editará esas keys tal cual.
-                          }
-                        )
-                      }
+                    <EditableElement
+                      type="textarea"
+                      field="content.profile.biography"
+                      value={content.profile.biography}
+                      title="Biografía profesional"
                     >
-                      <div className="space-y-4">
-                        {data.content.profile.education.map((edu, index) => (
-                          <div key={index} className="bg-gray-800 p-4 rounded-lg">
-                            <h4 className="font-semibold text-white">{edu.degree}</h4>
-                            <p className="text-gray-300">{edu.institution}</p>
-                            <p className="text-gray-400 text-sm">{edu.year}</p>
-                          </div>
-                        ))}
+                      <p className="text-gray-300 text-lg leading-relaxed">{content.profile.biography}</p>
+                    </EditableElement>
+
+                    <div className="mt-8">
+                      <EditableElement
+                        type="text"
+                        field="content.profile.headings.membership"
+                        value={content.profile.headings?.membership}
+                        title="Título: Colegiación"
+                      >
+                        <h4 className="text-xl font-semibold mb-4">
+                          {content.profile.headings?.membership}
+                        </h4>
+                      </EditableElement>
+                      <div className="bg-gray-800 p-4 rounded-lg">
+                        <EditableElement
+                          type="text"
+                          field="content.profile.membership.college"
+                          value={content.profile.membership.college}
+                          title="Colegio de abogados"
+                        >
+                          <p className="text-gray-300">{content.profile.membership.college}</p>
+                        </EditableElement>
+                        <EditableElement
+                          type="text"
+                          field="content.profile.membership.number"
+                          value={content.profile.membership.number}
+                          title="Número de colegiado"
+                        >
+                          <p className="text-gray-400">Número: {content.profile.membership.number}</p>
+                        </EditableElement>
+                        <EditableElement
+                          type="text"
+                          field="content.profile.membership.since"
+                          value={content.profile.membership.since}
+                          title="Año de colegiación"
+                        >
+                          <p className="text-gray-400">Desde: {content.profile.membership.since}</p>
+                        </EditableElement>
                       </div>
                     </div>
                   </div>
 
-                  <div>
-                    <h3 className="text-2xl font-semibold mb-6 flex items-center">
-                      <ShieldIcon />
-                      <EditableElement
-                        type="text"
-                        field="content.profile.headings.certifications"
-                        value={data.content.profile.headings?.certifications}
-                        title="Título: Certificaciones"
-                        className="ml-3"
+                  <div className="space-y-8">
+                    <div>
+                      <h3 className="text-2xl font-semibold mb-6 flex items-center">
+                        <GavelIcon />
+                        <EditableElement
+                          type="text"
+                          field="content.profile.headings.education"
+                          value={content.profile.headings?.education}
+                          title="Título: Formación Académica"
+                          className="ml-3"
+                        >
+                          {content.profile.headings?.education}
+                        </EditableElement>
+                      </h3>
+                      {/* Formación Académica */}
+                      <div
+                        className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+                        onClick={() =>
+                          isEditing &&
+                          openEditModal(
+                            "list",
+                            "content.profile.education",
+                            content.profile.education,        // <-- usa el array original
+                            "Formación académica",
+                            {
+                              // el modal renderiza estos campos por item
+                              listSchema: {
+                                addLabel: "Agregar formación",
+                                fields: [
+                                  { key: "degree", label: "Título/Grado" },
+                                  { key: "institution", label: "Institución" },
+                                  { key: "year", label: "Año", placeholder: "2012" },
+                                ],
+                              },
+                              // Como el shape interno YA tiene degree/institution/year,
+                              // no necesitamos transforms: el modal editará esas keys tal cual.
+                            }
+                          )
+                        }
                       >
-                        {data.content.profile.headings?.certifications}
-                      </EditableElement>
-                    </h3>
-                    {/* Certificaciones */}
-                    <div
-                      className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
-                      onClick={() =>
-                        isEditing &&
-                        openEditModal(
-                          "list",
-                          "content.profile.certifications",
-                          data.content.profile.certifications,  // array original
-                          "Certificaciones",
-                          {
-                            listSchema: {
-                              addLabel: "Agregar certificación",
-                              fields: [
-                                { key: "name", label: "Certificación" },
-                                { key: "institution", label: "Institución" },
-                                { key: "year", label: "Año", placeholder: "2018" },
-                              ],
-                            },
-                            // Sin transforms: tu shape ya es {name, institution, year}
-                          }
-                        )
-                      }
-                    >
-                      <div className="space-y-4">
-                        {data.content.profile.certifications.map((cert, index) => (
-                          <div key={index} className="bg-gray-800 p-4 rounded-lg">
-                            <h4 className="font-semibold text-white">{cert.name}</h4>
-                            <p className="text-gray-300">{cert.institution}</p>
-                            <p className="text-gray-400 text-sm">{cert.year}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Services Section */}
-        <section className="py-16 sm:py-20 bg-black">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
-              <EditableElement
-                type="text"
-                field="content.services.title"
-                value={data.content.services.title}
-                title="Título de servicios"
-              >
-                <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{data.content.services.title}</h2>
-              </EditableElement>
-              {/* Categorías de servicios */}
-              <div
-                className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
-                onClick={() =>
-                  isEditing &&
-                  openEditModal(
-                    "list",
-                    "content.services.categories",
-                    data.content.services.categories,
-                    "Categorías de servicios",
-                    {
-                      listSchema: {
-                        addLabel: "Agregar categoría",
-                        fields: [
-                          { key: "title", label: "Título" },
-                          { key: "description", label: "Descripción", type: "textarea" },
-                          { key: "scopeTitle", label: "Título de alcances" },
-                          { key: "scope", label: "Alcances", type: "stringList", placeholder: "Añade un alcance" },
-                        ],
-                      },
-                      // shape ya coincide, no necesitamos transforms
-                    }
-                  )
-                }
-              >
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {data.content.services.categories.map((category) => (
-                    <Card key={category.id} className="bg-gray-900 border-gray-700 hover:border-gray-600 transition-colors">
-                      <CardHeader>
-                        <CardTitle className="text-white text-xl">{category.title}</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-gray-300 mb-4">{category.description}</p>
-                        <div className="space-y-2">
-                          <h4 className="font-semibold text-white text-sm">
-                            {category.scopeTitle || "Alcances"}
-                          </h4>
-                          <ul className="text-gray-400 text-sm space-y-1">
-                            {(category.scope || []).map((item: string, index: number) => (
-                              <li key={index} className="flex items-start">
-                                <span className="text-white mr-2">•</span>
-                                {item}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Testimonials Section */}
-        <section className="py-16 sm:py-20 bg-gray-900">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
-              <EditableElement
-                type="text"
-                field="content.testimonials.title"
-                value={data.content.testimonials.title}
-                title="Título de testimonios"
-              >
-                <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">
-                  {data.content.testimonials.title}
-                </h2>
-              </EditableElement>
-
-              {/* Contenedor clicable para abrir modal con schema */}
-              <div
-                className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
-                onClick={() =>
-                  isEditing &&
-                  openEditModal(
-                    "list",
-                    "content.testimonials.items",
-                    data.content.testimonials.items,
-                    "Testimonios de clientes",
-                    {
-                      listSchema: {
-                        addLabel: "Agregar testimonio",
-                        fields: [
-                          { key: "name", label: "Nombre del cliente" },
-                          { key: "case", label: "Caso" },
-                          { key: "testimonial", label: "Testimonio", type: "textarea", placeholder: "Escribe el testimonio…" },
-                          { key: "rating", label: "Calificación (1-5)", type: "number", min: 1, max: 5, step: 1 },
-                        ],
-                      },
-                      // Asegura tipos y ids al guardar:
-                      transformOut: (items: any[]) =>
-                        (items || []).map((i) => ({
-                          id: i.id ?? genId(),
-                          name: String(i.name || "").trim(),
-                          case: String(i.case || "").trim(),
-                          testimonial: String(i.testimonial || "").trim(),
-                          rating: Math.min(5, Math.max(1, Number(i.rating ?? 5))),
-                        })),
-                    }
-                  )
-                }
-              >
-                <div className="grid md:grid-cols-2 gap-8">
-                  {data.content.testimonials.items.map((testimonial) => (
-                    <Card key={testimonial.id} className="bg-gray-800 border-gray-700">
-                      <CardContent className="p-6">
-                        <div className="flex items-center mb-4">
-                          {[...Array(Number(testimonial.rating) || 0)].map((_, i) => (
-                            <StarIcon key={i} className="text-yellow-400" />
+                        <div className="space-y-4">
+                          {(profile.education ?? []).map((edu, index) => (
+                            <div key={index} className="bg-gray-800 p-4 rounded-lg">
+                              <h4 className="font-semibold text-white">{edu.degree}</h4>
+                              <p className="text-gray-300">{edu.institution}</p>
+                              <p className="text-gray-400 text-sm">{edu.year}</p>
+                            </div>
                           ))}
                         </div>
-                        <p className="text-gray-300 mb-4 italic">"{testimonial.testimonial}"</p>
-                        <div>
-                          <p className="font-semibold text-white">{testimonial.name}</p>
-                          <p className="text-gray-400 text-sm">{testimonial.case}</p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Awards Section */}
-        <section className="py-16 sm:py-20 bg-black">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
-              <EditableElement
-                type="text"
-                field="content.awards.title"
-                value={data.content.awards.title}
-                title="Título de reconocimientos"
-              >
-                <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">
-                  {data.content.awards.title}
-                </h2>
-              </EditableElement>
-
-              <div
-                className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
-                onClick={() =>
-                  isEditing &&
-                  openEditModal(
-                    "list",
-                    "content.awards.items",
-                    data.content.awards.items,
-                    "Reconocimientos",
-                    {
-                      listSchema: {
-                        addLabel: "Agregar reconocimiento",
-                        fields: [
-                          { key: "image", label: "Imagen", type: "image" },
-                          { key: "title", label: "Título" },
-                          { key: "year", label: "Año", placeholder: "2024" },
-                          { key: "description", label: "Descripción", type: "textarea" },
-                        ],
-                      },
-                      transformOut: (items: any[]) =>
-                        (items || []).map((i) => ({
-                          id: i.id ?? genId(),
-                          image: String(i.image || "").trim(),                // id o url según imageMode
-                          title: String(i.title || "").trim(),
-                          year: String(i.year || "").trim(),
-                          description: String(i.description || "").trim(),
-                        })),
-                    }
-                  )
-                }
-              >
-                <div className="grid md:grid-cols-2 gap-8">
-                  {data.content.awards.items.map((award) => (
-                    <Card key={award.id} className="bg-gray-900 border-gray-700 overflow-hidden">
-                      <div className="aspect-video bg-gray-800 relative">
-                        <img
-                          src={toImgUrl(award.image || award.image)}
-                          alt={award.title}
-                          className="w-full h-full object-cover"
-                        />
                       </div>
-                      <CardContent className="p-6">
-                        <div className="flex justify-between items-start mb-3">
-                          <h3 className="text-xl font-semibold text-white">{award.title}</h3>
-                          <Badge variant="secondary" className="bg-gray-700 text-gray-300">
-                            {award.year}
-                          </Badge>
+                    </div>
+
+                    <div>
+                      <h3 className="text-2xl font-semibold mb-6 flex items-center">
+                        <ShieldIcon />
+                        <EditableElement
+                          type="text"
+                          field="content.profile.headings.certifications"
+                          value={content.profile.headings?.certifications}
+                          title="Título: Certificaciones"
+                          className="ml-3"
+                        >
+                          {content.profile.headings?.certifications}
+                        </EditableElement>
+                      </h3>
+                      {/* Certificaciones */}
+                      <div
+                        className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+                        onClick={() =>
+                          isEditing &&
+                          openEditModal(
+                            "list",
+                            "content.profile.certifications",
+                            content.profile.certifications,  // array original
+                            "Certificaciones",
+                            {
+                              listSchema: {
+                                addLabel: "Agregar certificación",
+                                fields: [
+                                  { key: "name", label: "Certificación" },
+                                  { key: "institution", label: "Institución" },
+                                  { key: "year", label: "Año", placeholder: "2018" },
+                                ],
+                              },
+                              // Sin transforms: tu shape ya es {name, institution, year}
+                            }
+                          )
+                        }
+                      >
+                        <div className="space-y-4">
+                          {(profile.certifications ?? []).map((cert, index) => (
+                            <div key={index} className="bg-gray-800 p-4 rounded-lg">
+                              <h4 className="font-semibold text-white">{cert.name}</h4>
+                              <p className="text-gray-300">{cert.institution}</p>
+                              <p className="text-gray-400 text-sm">{cert.year}</p>
+                            </div>
+                          ))}
                         </div>
-                        <p className="text-gray-300">{award.description}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Contact Section */}
-        <section className="py-16 sm:py-20 bg-gray-900">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
-              <EditableElement
-                type="text"
-                field="content.contact.title"
-                value={data.content.contact.title}
-                title="Título de contacto"
-              >
-                <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{data.content.contact.title}</h2>
-              </EditableElement>
+          {/* Services Section */}
+          <section className="py-16 sm:py-20 bg-black">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="max-w-6xl mx-auto">
+                <EditableElement
+                  type="text"
+                  field="content.services.title"
+                  value={content.services.title}
+                  title="Título de servicios"
+                >
+                  <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{content.services.title}</h2>
+                </EditableElement>
+                {/* Categorías de servicios */}
+                <div
+                  className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+                  onClick={() =>
+                    isEditing &&
+                    openEditModal(
+                      "list",
+                      "content.services.categories",
+                      content.services.categories,
+                      "Categorías de servicios",
+                      {
+                        listSchema: {
+                          addLabel: "Agregar categoría",
+                          fields: [
+                            { key: "title", label: "Título" },
+                            { key: "description", label: "Descripción", type: "textarea" },
+                            { key: "scopeTitle", label: "Título de alcances" },
+                            { key: "scope", label: "Alcances", type: "stringList", placeholder: "Añade un alcance" },
+                          ],
+                        },
+                        // shape ya coincide, no necesitamos transforms
+                      }
+                    )
+                  }
+                >
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {(services.categories ?? []).map((category) => (
+                      <Card key={category.id} className="bg-gray-900 border-gray-700 hover:border-gray-600 transition-colors">
+                        <CardHeader>
+                          <CardTitle className="text-white text-xl">{category.title}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <p className="text-gray-300 mb-4">{category.description}</p>
+                          <div className="space-y-2">
+                            <h4 className="font-semibold text-white text-sm">
+                              {category.scopeTitle || "Alcances"}
+                            </h4>
+                            <ul className="text-gray-400 text-sm space-y-1">
+                              {(category?.scope || []).map((item: string, index: number) => (
+                                <li key={index} className="flex items-start">
+                                  <span className="text-white mr-2">•</span>
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
 
-              <div className="grid lg:grid-cols-2 gap-12">
-                {/* Contact Form */}
-                <div>
-                  <Card className="bg-gray-800 border-gray-700">
-                    <CardHeader>
-                      <CardTitle className="text-white">Formulario de Contacto</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="grid sm:grid-cols-2 gap-4">
+          {/* Testimonials Section */}
+          <section className="py-16 sm:py-20 bg-gray-900">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="max-w-6xl mx-auto">
+                <EditableElement type="text" field="content.testimonials.title" value={testimonials.title} title="Título de testimonios">
+                  <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{testimonials.title || ""}</h2>
+                </EditableElement>
+
+                <div
+                  className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+                  onClick={() =>
+                    isEditing &&
+                    openEditModal(
+                      "list",
+                      "content.testimonials.items",
+                      testimonials.items,
+                      "Testimonios de clientes",
+                      {
+                        listSchema: {
+                          addLabel: "Agregar testimonio",
+                          fields: [
+                            { key: "name", label: "Nombre del cliente" },
+                            { key: "case", label: "Caso" },
+                            { key: "testimonial", label: "Testimonio", type: "textarea", placeholder: "Escribe el testimonio…" },
+                            { key: "rating", label: "Calificación (1-5)", type: "number", min: 1, max: 5, step: 1 },
+                          ],
+                        },
+                        transformOut: (items: any[]) =>
+                          (items ?? []).map((i) => ({
+                            id: i.id ?? genId(),
+                            name: String(i.name || "").trim(),
+                            case: String(i.case || "").trim(),
+                            testimonial: String(i.testimonial || "").trim(),
+                            rating: Math.min(5, Math.max(1, Number(i.rating ?? 5))),
+                          })),
+                      }
+                    )
+                  }
+                >
+                  <div className="grid md:grid-cols-2 gap-8">
+                    {(testimonials.items ?? []).map((t: any) => (
+                      <Card key={t?.id ?? genId()} className="bg-gray-800 border-gray-700">
+                        <CardContent className="p-6">
+                          <div className="flex items-center mb-4">
+                            {[...Array(Number(t?.rating) || 0)].map((_, i) => (<StarIcon key={i} className="text-yellow-400" />))}
+                          </div>
+                          <p className="text-gray-300 mb-4 italic">"{t?.testimonial || ""}"</p>
+                          <div>
+                            <p className="font-semibold text-white">{t?.name || ""}</p>
+                            <p className="text-gray-400 text-sm">{t?.case || ""}</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Awards Section */}
+          <section className="py-16 sm:py-20 bg-black">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="max-w-6xl mx-auto">
+                <EditableElement type="text" field="content.awards.title" value={awards.title} title="Título de reconocimientos">
+                  <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{awards.title || ""}</h2>
+                </EditableElement>
+
+                <div
+                  className={isEditing ? "cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2" : ""}
+                  onClick={() =>
+                    isEditing &&
+                    openEditModal(
+                      "list",
+                      "content.awards.items",
+                      awards.items,
+                      "Reconocimientos",
+                      {
+                        listSchema: {
+                          addLabel: "Agregar reconocimiento",
+                          fields: [
+                            { key: "image", label: "Imagen", type: "image" },
+                            { key: "title", label: "Título" },
+                            { key: "year", label: "Año", placeholder: "2024" },
+                            { key: "description", label: "Descripción", type: "textarea" },
+                          ],
+                        },
+                        transformOut: (items: any[]) =>
+                          (items ?? []).map((i) => ({
+                            id: i.id ?? genId(),
+                            image: String(i.image || "").trim(),
+                            title: String(i.title || "").trim(),
+                            year: String(i.year || "").trim(),
+                            description: String(i.description || "").trim(),
+                          })),
+                      }
+                    )
+                  }
+                >
+                  <div className="grid md:grid-cols-2 gap-8">
+                    {(awards.items ?? []).map((award: any) => (
+                      <Card key={award?.id ?? genId()} className="bg-gray-900 border-gray-700 overflow-hidden">
+                        <div className="aspect-video bg-gray-800 relative">
+                          <img src={toImgUrl(award?.image)} alt={award?.title || ""} className="w-full h-full object-cover" />
+                        </div>
+                        <CardContent className="p-6">
+                          <div className="flex justify-between items-start mb-3">
+                            <h3 className="text-xl font-semibold text-white">{award?.title || ""}</h3>
+                            <Badge variant="secondary" className="bg-gray-700 text-gray-300">{award?.year || ""}</Badge>
+                          </div>
+                          <p className="text-gray-300">{award?.description || ""}</p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Contact Section */}
+          <section className="py-16 sm:py-20 bg-gray-900">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="max-w-6xl mx-auto">
+                <EditableElement
+                  type="text"
+                  field="content.contact.title"
+                  value={content.contact.title}
+                  title="Título de contacto"
+                >
+                  <h2 className="text-3xl sm:text-4xl font-bold text-center mb-12">{content.contact.title}</h2>
+                </EditableElement>
+
+                <div className="grid lg:grid-cols-2 gap-12">
+                  {/* Contact Form */}
+                  <div>
+                    <Card className="bg-gray-800 border-gray-700">
+                      <CardHeader>
+                        <CardTitle className="text-white">Formulario de Contacto</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="grid sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">Nombre completo</label>
+                            <input
+                              type="text"
+                              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
+                              placeholder="Tu nombre completo"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">Teléfono</label>
+                            <input
+                              type="tel"
+                              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
+                              placeholder="Tu teléfono"
+                            />
+                          </div>
+                        </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">Nombre completo</label>
+                          <label className="block text-sm font-medium text-gray-300 mb-2">Correo electrónico</label>
+                          <input
+                            type="email"
+                            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
+                            placeholder="tu@email.com"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-2">Asunto legal</label>
                           <input
                             type="text"
                             className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
-                            placeholder="Tu nombre completo"
+                            placeholder="Tipo de caso o consulta"
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">Teléfono</label>
-                          <input
-                            type="tel"
+                          <label className="block text-sm font-medium text-gray-300 mb-2">Describe tu caso</label>
+                          <textarea
+                            rows={4}
                             className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
-                            placeholder="Tu teléfono"
-                          />
+                            placeholder="Describe brevemente tu situación legal..."
+                          ></textarea>
                         </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">Correo electrónico</label>
-                        <input
-                          type="email"
-                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
-                          placeholder="tu@email.com"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">Asunto legal</label>
-                        <input
-                          type="text"
-                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
-                          placeholder="Tipo de caso o consulta"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">Describe tu caso</label>
-                        <textarea
-                          rows={4}
-                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
-                          placeholder="Describe brevemente tu situación legal..."
-                        ></textarea>
-                      </div>
-                      <div className="flex items-start">
-                        <input type="checkbox" className="mt-1 mr-3" id="privacy" />
-                        <label htmlFor="privacy" className="text-sm text-gray-300">
-                          Acepto el tratamiento de mis datos personales conforme a la política de privacidad
-                        </label>
-                      </div>
-                      <Button className="w-full bg-white text-black hover:bg-gray-200">Enviar consulta</Button>
-                    </CardContent>
-                  </Card>
-                </div>
+                        <div className="flex items-start">
+                          <input type="checkbox" className="mt-1 mr-3" id="privacy" />
+                          <label htmlFor="privacy" className="text-sm text-gray-300">
+                            Acepto el tratamiento de mis datos personales conforme a la política de privacidad
+                          </label>
+                        </div>
+                        <Button className="w-full bg-white text-black hover:bg-gray-200">Enviar consulta</Button>
+                      </CardContent>
+                    </Card>
+                  </div>
 
-                {/* Contact Info */}
-                <div className="space-y-8">
-                  <div>
-                    <h3 className="text-2xl font-semibold mb-6">Información de Contacto</h3>
-                    <div className="space-y-4">
-                      {/* WhatsApp */}
-                      <div className="flex items-center">
-                        <PhoneIcon />
-                        <EditableElement
-                          type="text"
-                          field="content.contact.whatsapp"
-                          value={data.content.contact.whatsapp}
-                          title="Teléfono WhatsApp"
-                          className="ml-3"
-                        >
-                          {!isEditing ? (
-                            <a
-                              href={buildWhatsAppLink(data.content.contact.whatsapp, `Hola ${data.content.hero.title}, me gustaría agendar una consulta.`)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-gray-300 underline"
-                            >
-                              {data.content.contact.whatsapp || "Configura tu WhatsApp"}
-                            </a>
-                          ) : (
-                            <span className="text-gray-300">{data.content.contact.whatsapp}</span>
-                          )}
-                        </EditableElement>
-                      </div>
-
-                      <div className="flex items-center">
-                        <MailIcon />
-                        <EditableElement
-                          type="text"
-                          field="content.contact.email"
-                          value={data.content.contact.email}
-                          title="Email de contacto"
-                          className="ml-3"
-                        >
-                          <span className="text-gray-300">{data.content.contact.email}</span>
-                        </EditableElement>
-                      </div>
-
-                      {/* Ubicación: objeto con 2 campos (texto + url) */}
-                      <div className="flex items-start">
-                        <MapPinIcon />
-                        <div className="ml-3">
-                          <p className="text-gray-400 text-sm">Ubicación</p>
-
+                  {/* Contact Info */}
+                  <div className="space-y-8">
+                    <div>
+                      <h3 className="text-2xl font-semibold mb-6">Información de Contacto</h3>
+                      <div className="space-y-4">
+                        {/* WhatsApp */}
+                        <div className="flex items-center">
+                          <PhoneIcon />
                           <EditableElement
-                            type="object"
-                            field="content.contact.address"
-                            value={data.content.contact.address}
-                            title="Ubicación (texto y link)"
-                            extras={{
-                              objectSchema: {
-                                fields: [
-                                  { key: "text", label: "Texto de la ubicación" },
-                                  { key: "url", label: "Link de Google Maps" },
-                                ],
-                              },
-                            }}
+                            type="text"
+                            field="content.contact.whatsapp"
+                            value={content.contact.whatsapp}
+                            title="Teléfono WhatsApp"
+                            className="ml-3"
                           >
                             {!isEditing ? (
-                              data.content.contact.address?.url ? (
-                                <a
-                                  href={data.content.contact.address.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="text-white font-medium underline"
-                                >
-                                  {data.content.contact.address.text}
-                                </a>
-                              ) : (
-                                <span className="text-white font-medium">
-                                  {data.content.contact.address?.text || "Ubicación no configurada"}
-                                </span>
-                              )
+                              <a
+                                href={buildWhatsAppLink(content.contact.whatsapp, `Hola ${content.hero.title}, me gustaría agendar una consulta.`)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-gray-300 underline"
+                              >
+                                {content.contact.whatsapp || "Configura tu WhatsApp"}
+                              </a>
                             ) : (
-                              <span className="text-white font-medium">
-                                {data.content.contact.address?.text || "Click para editar"}
-                              </span>
+                              <span className="text-gray-300">{content.contact.whatsapp}</span>
                             )}
                           </EditableElement>
                         </div>
-                      </div>
 
-                      {/* Horarios de atención (nuevo) */}
-                      <div className="flex items-center">
-                        <ClockIcon />
-                        <EditableElement
-                          type="text"
-                          field="content.contact.hours"
-                          value={data.content.contact.hours}
-                          title="Horarios de atención"
-                          className="ml-3"
-                        >
-                          <span className="text-gray-300">
-                            {data.content.contact.hours || "Define tus horarios (ej. L-V 9:00–18:00)"}
-                          </span>
-                        </EditableElement>
+                        <div className="flex items-center">
+                          <MailIcon />
+                          <EditableElement
+                            type="text"
+                            field="content.contact.email"
+                            value={content.contact.email}
+                            title="Email de contacto"
+                            className="ml-3"
+                          >
+                            <span className="text-gray-300">{content.contact.email}</span>
+                          </EditableElement>
+                        </div>
+
+                        {/* Ubicación: objeto con 2 campos (texto + url) */}
+                        <div className="flex items-start">
+                          <MapPinIcon />
+                          <div className="ml-3">
+                            <p className="text-gray-400 text-sm">Ubicación</p>
+
+                            <EditableElement
+                              type="object"
+                              field="content.contact.address"
+                              value={content.contact.address}
+                              title="Ubicación (texto y link)"
+                              extras={{
+                                objectSchema: {
+                                  fields: [
+                                    { key: "text", label: "Texto de la ubicación" },
+                                    { key: "url", label: "Link de Google Maps" },
+                                  ],
+                                },
+                              }}
+                            >
+                              {!isEditing ? (
+                                content.contact.address?.url ? (
+                                  <a
+                                    href={content.contact.address.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-white font-medium underline"
+                                  >
+                                    {content.contact.address.text}
+                                  </a>
+                                ) : (
+                                  <span className="text-white font-medium">
+                                    {content.contact.address?.text || "Ubicación no configurada"}
+                                  </span>
+                                )
+                              ) : (
+                                <span className="text-white font-medium">
+                                  {content.contact.address?.text || "Click para editar"}
+                                </span>
+                              )}
+                            </EditableElement>
+                          </div>
+                        </div>
+
+                        {/* Horarios de atención (nuevo) */}
+                        <div className="flex items-center">
+                          <ClockIcon />
+                          <EditableElement
+                            type="text"
+                            field="content.contact.hours"
+                            value={content.contact.hours}
+                            title="Horarios de atención"
+                            className="ml-3"
+                          >
+                            <span className="text-gray-300">
+                              {content.contact.hours || "Define tus horarios (ej. L-V 9:00–18:00)"}
+                            </span>
+                          </EditableElement>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Footer */}
-        <footer className="bg-black py-12 border-t border-gray-800">
-          {/* Secciones superiores del footer */}
-          <div className="grid md:grid-cols-2 gap-8 mb-8 justify-items-center text-center">
-            <div>
-              <EditableElement type="text" field="name" value={data.name} title="Nombre del abogado">
-                <h3 className="text-xl font-bold mb-4">{data.name}</h3>
-              </EditableElement>
-              <EditableElement type="text" field="description" value={data.description} title="Descripción breve">
-                <p className="text-gray-400">{data.description}</p>
-              </EditableElement>
+          {/* Footer */}
+          <footer className="bg-black py-12 border-t border-gray-800">
+            {/* Secciones superiores del footer */}
+            <div className="grid md:grid-cols-2 gap-8 mb-8 justify-items-center text-center">
+              <div>
+                <EditableElement type="text" field="name" value={data.name} title="Nombre del abogado">
+                  <h3 className="text-xl font-bold mb-4">{data.name}</h3>
+                </EditableElement>
+                <EditableElement type="text" field="description" value={data.description} title="Descripción breve">
+                  <p className="text-gray-400">{data.description}</p>
+                </EditableElement>
+              </div>
+
+              <div>
+                <h4 className="font-semibold mb-4">Honorarios</h4>
+                <EditableElement
+                  type="text"
+                  field="content.legal.fees"
+                  value={content.legal.fees}
+                  title="Información sobre honorarios"
+                >
+                  <p className="text-gray-400 text-sm">{content.legal.fees}</p>
+                </EditableElement>
+              </div>
             </div>
 
-            <div>
-              <h4 className="font-semibold mb-4">Honorarios</h4>
-              <EditableElement
-                type="text"
-                field="content.legal.fees"
-                value={data.content.legal.fees}
-                title="Información sobre honorarios"
-              >
-                <p className="text-gray-400 text-sm">{data.content.legal.fees}</p>
-              </EditableElement>
+            <Separator className="bg-gray-800 mb-8" />
+
+            {/* Franja inferior */}
+            <div className="flex flex-col sm:flex-row justify-center items-center gap-2 text-gray-400 text-sm text-center">
+              <p>© 2025 {data.name}. Todos los derechos reservados.</p>
             </div>
-          </div>
+          </footer>
 
-          <Separator className="bg-gray-800 mb-8" />
-
-          {/* Franja inferior */}
-          <div className="flex flex-col sm:flex-row justify-center items-center gap-2 text-gray-400 text-sm text-center">
-            <p>© 2025 {data.name}. Todos los derechos reservados.</p>
-          </div>
-        </footer>
-
-        {/* Edit Modal */}
-        <EditModal
-          isOpen={editModal.isOpen}
-          onClose={() => setEditModal({ isOpen: false, type: "", field: "", value: "", title: "" })}
-          onSave={handleSave}
-          type={editModal.type as any}
-          value={editModal.value}
-          title={editModal.title}
-          objectSchema={editModal.objectSchema}
-          listSchema={editModal.listSchema}
-          transformIn={editModal.transformIn}
-          transformOut={editModal.transformOut}
-          imageValueToUrl={toImgUrl}
-          // NUEVO para imágenes dentro de listas:
-          //onUploadImage={uploadImage}
-          imageMode="id"   // o "url" si quieres guardar URL absoluta
-        />
-      </div>
-    </ProtectedPage>
+          {/* Edit Modal */}
+          <EditModal
+            isOpen={editModal.isOpen}
+            onClose={() => setEditModal({ isOpen: false, type: "", field: "", value: "", title: "" })}
+            onSave={handleSave}
+            type={editModal.type as any}
+            value={editModal.value}
+            title={editModal.title}
+            objectSchema={editModal.objectSchema}
+            listSchema={editModal.listSchema}
+            transformIn={editModal.transformIn}
+            transformOut={editModal.transformOut}
+            imageValueToUrl={toImgUrl}
+            // NUEVO para imágenes dentro de listas:
+            //onUploadImage={uploadImage}
+            imageMode="id"   // o "url" si quieres guardar URL absoluta
+          />
+        </div>
+      </ProtectedPage>
+    </PageShell>
   )
 }

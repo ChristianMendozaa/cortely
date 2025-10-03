@@ -21,7 +21,7 @@ const nextConfig = {
       // ----- PAGES service -----
       { source: "/api/pages",               destination: `${PAGES}/pages` },
       { source: "/api/pages/:path*",        destination: `${PAGES}/:path*` },
-      { source: "/api/nicknames/:path*",    destination: `${PAGES}/nicknames/:path*` },
+      { source: "/api/nicknames/:path*",    destination: `${PAGES}/public/nicknames/:path*` },
       { source: "/api/events/:path*",       destination: `${PAGES}/events/:path*` },
     ];
   },
