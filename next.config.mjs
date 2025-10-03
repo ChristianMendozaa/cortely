@@ -9,11 +9,20 @@ const nextConfig = {
     const PAGES = process.env.NEXT_PUBLIC_BACKEND_URL;
 
     return [
-      { source: "/api/auth/:path*", destination: `${AUTH}/:path*` },
-      { source: "/api/pages", destination: `${PAGES}/pages` },
-      { source: "/api/pages/:path*", destination: `${PAGES}/:path*` },
-      { source: "/api/nicknames/:path*", destination: `${PAGES}/nicknames/:path*` },
-      { source: "/api/events/:path*", destination: `${PAGES}/events/:path*` },
+      // ----- AUTH service -----
+      // auth/* → /auth/* en el backend
+      { source: "/api/auth/session/:path*", destination: `${AUTH}/auth/session/:path*` },
+      { source: "/api/auth/email/:path*",   destination: `${AUTH}/auth/email/:path*` },
+      { source: "/api/auth/google/:path*",  destination: `${AUTH}/auth/google/:path*` },
+      { source: "/api/auth/token/:path*",   destination: `${AUTH}/auth/token/:path*` },
+      // users/* → /users/* en el backend
+      { source: "/api/auth/users/:path*",   destination: `${AUTH}/users/:path*` },
+
+      // ----- PAGES service -----
+      { source: "/api/pages",               destination: `${PAGES}/pages` },
+      { source: "/api/pages/:path*",        destination: `${PAGES}/:path*` },
+      { source: "/api/nicknames/:path*",    destination: `${PAGES}/nicknames/:path*` },
+      { source: "/api/events/:path*",       destination: `${PAGES}/events/:path*` },
     ];
   },
 

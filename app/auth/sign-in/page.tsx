@@ -17,7 +17,7 @@ import { PublicOnly } from "@/components/PublicOnly"
 
 export default function SignInPage() {
   const router = useRouter()
-  const { signIn, signInWithGoogle,isLoading } = useAuthStore()
+  const { signInWithGoogle,isLoading } = useAuthStore()
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -25,19 +25,7 @@ export default function SignInPage() {
   const [error, setError] = useState("")
 
 const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setError("");
 
-  if (!formData.email || !formData.password) {
-    setError("Por favor completa todos los campos");
-    return;
-  }
-  const res = await signIn(formData.email, formData.password);
-  if (res.success) {
-    router.push("/app");
-  } else {
-    setError(res.error || "Error al iniciar sesión");
-  }
 };
 
 const handleGoogleSignIn = async () => {

@@ -2,14 +2,20 @@
 "use client";
 import axios from "axios";
 
-//
-// 👇 Cliente SOLO para el backend de AUTH (proxied por Next)
-//     /api/auth/*  ->  AUTH_SERVICE/:path*
-//
 export const api = axios.create({
   baseURL: "/api/auth",
-  withCredentials: true, // importante para la cookie httpOnly
+  withCredentials: true,
 });
+
+export async function getMe() {
+  try {
+    const { data } = await api.get("/users/me"); // ✅ /api/auth/users/me → AUTH/users/me
+    return data;
+  } catch (e: any) {
+    if (e?.response?.status === 401) return null;
+    throw e;
+  }
+}
 
 // -- LOGS de requests --
 api.interceptors.request.use((config) => {
@@ -45,36 +51,13 @@ export type MeResponse = {
   profile?: Record<string, unknown> | null;
 };
 
-// -- Helpers (rutas relativas al baseURL /api/auth) --
-export async function getMe(): Promise<MeResponse | null> {
-  try {
-    const { data } = await api.get<MeResponse>("/users/me");
-    return data;
-  } catch (e: any) {
-    if (e?.response?.status === 401) {
-      console.log("[getMe] 401 => null");
-      return null;
-    }
-    throw e;
-  }
-}
-
-export async function postEmailLogin(payload: { email: string; password: string }) {
-  const { data } = await api.post("/auth/email/login", payload);
-  return data;
-}
-
-export async function postEmailRegister(payload: { email: string; password: string; displayName?: string }) {
-  const { data } = await api.post("/auth/email/register", payload);
-  return data;
-}
-
-export async function postSessionLogin(payload: { id_token: string }) {
-  const { data } = await api.post("/auth/session/login", payload);
+// ✅ Deja solo lo que usas:
+export async function postGoogleLoginOrRegister(payload: { provider_id_token: string; request_uri?: string }) {
+  const { data } = await api.post("/google/login_or_register", payload);
   return data;
 }
 
 export async function postLogout() {
-  const { data } = await api.post("/auth/session/logout");
+  const { data } = await api.post("/session/logout");
   return data;
 }
