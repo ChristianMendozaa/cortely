@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -24,11 +24,10 @@ import {
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/lib/auth-store"
-import { useSitesStore } from "@/lib/sites-store"
 import { useSubscriptionStore } from "@/lib/subscription-store"
 import { AuthGuard } from "@/components/auth-guard"
-import { validateNickname, validateWhatsApp } from "@/lib/utils/validation"
-import { db } from "@/lib/simulate-db"
+import { validateNickname } from "@/lib/utils/validation"
+import { pagesApi } from "@/lib/api/pages"
 
 const STEPS = [
   { id: 1, title: "Nickname", description: "URL personalizada" },
@@ -46,12 +45,13 @@ export default function OnboardingPage() {
 function OnboardingContent() {
   const router = useRouter()
   const { user } = useAuthStore()
-  const { createSite } = useSitesStore()
   const { subscription, loadSubscription } = useSubscriptionStore()
 
   const [currentStep, setCurrentStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
+
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [formData, setFormData] = useState({
     plan: "page" as "page" | "page+chatbot" | "custom",
@@ -81,6 +81,10 @@ function OnboardingContent() {
     if (user) {
       loadSubscription(user.uid)
     }
+    // limpiar timeout pendiente al desmontar
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+    }
   }, [user, loadSubscription])
 
   const checkNickname = async (nickname: string) => {
@@ -96,23 +100,21 @@ function OnboardingContent() {
       return
     }
 
-    setNicknameStatus({ isChecking: true, isAvailable: null, suggestions: [] })
     setError("")
+    setNicknameStatus((s) => ({ ...s, isChecking: true }))
 
-    // Simular delay de verificación
-    await new Promise((resolve) => setTimeout(resolve, 500))
-
-    const isAvailable = db.isNicknameAvailable(nickname)
-    const suggestions = isAvailable ? [] : db.generateNicknameSuggestions(nickname)
-
-    setNicknameStatus({
-      isChecking: false,
-      isAvailable,
-      suggestions,
-    })
-
-    if (!isAvailable) {
-      setError("Este nickname no está disponible")
+    try {
+      // GET /api/nicknames/{nickname}/availability?suggest=true&limit=5
+      const res = await pagesApi.nicknameAvailability(nickname, true, 5)
+      setNicknameStatus({
+        isChecking: false,
+        isAvailable: res.valid && res.available,
+        suggestions: res.suggestions || [],
+      })
+      if (!res.available) setError(res.reason === "taken" ? "Este nickname no está disponible" : "Nickname inválido")
+    } catch (e: any) {
+      setNicknameStatus({ isChecking: false, isAvailable: false, suggestions: [] })
+      setError("No se pudo verificar el nickname. Intenta de nuevo.")
     }
   }
 
@@ -120,12 +122,10 @@ function OnboardingContent() {
     const cleanValue = value.toLowerCase().replace(/[^a-z0-9-]/g, "")
     setFormData({ ...formData, nickname: cleanValue })
 
-    // Debounce la verificación
-    const timeoutId = setTimeout(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
       checkNickname(cleanValue)
     }, 300)
-
-    return () => clearTimeout(timeoutId)
   }
 
   const handleNext = async () => {
@@ -152,65 +152,14 @@ function OnboardingContent() {
 
   const createSiteAndFinish = async () => {
     if (!user) return
-
     setIsLoading(true)
-
     try {
-      const newSite = await createSite({
-        ownerId: user.uid,
+      // El backend crea la page con status=draft y draft=blueprint completo
+      const page = await pagesApi.create({
         nickname: formData.nickname,
-        template: formData.template,
-        status: "draft",
-        data: {
-          name: formData.businessName,
-          description: formData.description,
-          whatsapp: formData.whatsapp,
-          social: formData.social,
-          content: {
-            hero: {
-              title: `Bienvenido a ${formData.businessName}`,
-              subtitle: formData.description,
-              ctaText: "Contactar por WhatsApp",
-              ctaWhatsapp: formData.whatsapp || "+1234567890",
-            },
-            about: {
-              title: "Sobre Nosotros",
-              content: `${formData.businessName} se dedica a brindar los mejores productos y servicios. ${formData.description}`,
-            },
-            services: {
-              title: "Nuestros Servicios",
-              items: [
-                {
-                  id: "1",
-                  title: "Servicio Principal",
-                  description: "Descripción de tu servicio principal",
-                  price: "$99",
-                },
-                {
-                  id: "2",
-                  title: "Servicio Adicional",
-                  description: "Descripción de tu servicio adicional",
-                  price: "$49",
-                },
-              ],
-            },
-            contact: {
-              title: "Contáctanos",
-              whatsapp: formData.whatsapp || "+1234567890",
-              email: user.email,
-            },
-          },
-        },
+        blueprintId: formData.template,
       })
-
-      // Crear evento de creación
-      db.createEvent({
-        siteId: newSite.id,
-        type: "created",
-        payload: { template: formData.template, plan: formData.plan },
-      })
-
-      router.push(`/app/sites/${newSite.id}/editor`)
+      router.push(`/app/sites/${page.id}/editor`)
     } catch (error) {
       setError("Error al crear el sitio. Inténtalo de nuevo.")
       setIsLoading(false)

@@ -39,13 +39,11 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AuthGuard } from "@/components/auth-guard"
 import { useAuthStore } from "@/lib/auth-store"
-import { useSitesStore } from "@/lib/sites-store"
 import { useSubscriptionStore } from "@/lib/subscription-store"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { db } from "@/lib/simulate-db"
-import type { Site } from "@/lib/simulate-db"
 import { TrialBanner } from "@/components/trial-banner"
 import { useTrialLimits } from "@/lib/utils/trial-limits"
+import { usePagesDashboard } from "@/hooks/use-pages-dashboard"
 
 export default function DashboardPage() {
   return (
@@ -58,57 +56,42 @@ export default function DashboardPage() {
 function DashboardContent() {
   const router = useRouter()
   const { user, signOut } = useAuthStore()
-  const { sites, loadUserSites, deleteSite } = useSitesStore()
   const { subscription, loadSubscription } = useSubscriptionStore()
   const { isInTrial, canCreateSite, getTrialLimitMessage } = useTrialLimits()
+
+  const { pages: sites, loading, error: pagesError, remove } = usePagesDashboard()
+
   const [isLoading, setIsLoading] = useState(true)
-  const [deleteDialog, setDeleteDialog] = useState<{ isOpen: boolean; site: Site | null }>({
+  const [deleteDialog, setDeleteDialog] = useState<{ isOpen: boolean; site: any | null }>({
     isOpen: false,
     site: null,
   })
-  const [analytics, setAnalytics] = useState<Record<string, { views: number; whatsappClicks: number }>>({})
+
   const [error, setError] = useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   console.log("[v0] Dashboard component mounted, user:", user?.displayName)
 
   useEffect(() => {
     if (user) {
-      console.log("[v0] Loading user data for:", user.uid)
-      loadUserSites(user.uid)
       loadSubscription(user.uid)
-      loadAnalytics()
       setIsLoading(false)
     }
-  }, [user, loadUserSites, loadSubscription])
+  }, [user, loadSubscription])
 
-  const loadAnalytics = () => {
-    if (!user) return
-
-    const userSites = db.getSitesByOwner(user.uid)
-    const analyticsData: Record<string, { views: number; whatsappClicks: number }> = {}
-
-    userSites.forEach((site) => {
-      const events = db.getEventsBySite(site.id)
-      analyticsData[site.id] = {
-        views: events.filter((e) => e.type === "view").length,
-        whatsappClicks: events.filter((e) => e.type === "whatsapp_click").length,
-      }
-    })
-
-    setAnalytics(analyticsData)
-  }
-
-  const handleDeleteSite = async (site: Site) => {
-    console.log("[v0] Deleting site:", site.id)
-    const success = await deleteSite(site.id)
-    if (success) {
+  const handleDeleteSite = async (site: any) => {
+    try {
+      setIsDeleting(true)
+      await remove(site.id) // ⬅️ usar hook
       setDeleteDialog({ isOpen: false, site: null })
-      loadAnalytics() // Recargar analytics
+    } catch (e) {
+      setError("No se pudo eliminar la página")
+    } finally {
+      setIsDeleting(false)
     }
   }
 
   const handleCreateSite = () => {
-    console.log("[v0] Creating new site, canCreateSite:", canCreateSite)
     if (!canCreateSite) {
       setError(getTrialLimitMessage("create"))
       return
@@ -117,11 +100,9 @@ function DashboardContent() {
   }
 
   const handleSignOut = () => {
-    console.log("[v0] Signing out user")
     signOut()
     router.push("/")
   }
-
   const handleDropdownClick = (action: string, siteId?: string) => {
     console.log("[v0] Dropdown action:", action, "for site:", siteId)
   }
@@ -244,7 +225,17 @@ function DashboardContent() {
         )}
 
         {/* Sites Grid */}
-        {sites.length === 0 ? (
+        {loading ? (
+          // 🔄 Loader de páginas (mobile-first)
+          <div className="flex items-center justify-center py-16 sm:py-24">
+            <div
+              className="h-8 w-8 sm:h-10 sm:w-10 rounded-full animate-spin border-2 border-muted-foreground/30 border-t-primary"
+              aria-label="Cargando páginas"
+              role="status"
+            />
+            <span className="sr-only">Cargando páginas…</span>
+          </div>
+        ) : sites.length === 0 ? (
           <Card className="text-center py-12">
             <CardContent>
               <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
@@ -263,8 +254,8 @@ function DashboardContent() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {sites.map((site) => {
-              const siteAnalytics = analytics[site.id] || { views: 0, whatsappClicks: 0 }
-
+              const siteAnalytics = site.meta || { views: 0, whatsappClicks: 0 }
+              
               return (
                 <Card key={site.id} className="group hover:shadow-lg transition-shadow">
                   <CardHeader className="pb-3">
@@ -332,10 +323,11 @@ function DashboardContent() {
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className="text-destructive"
+                              disabled={isDeleting && deleteDialog.site?.id === site.id}
                               onClick={() => {
                                 console.log("[v0] Delete clicked for site:", site.id)
                                 handleDropdownClick("delete", site.id)
-                                setDeleteDialog({ isOpen: true, site })
+                                setDeleteDialog({ isOpen: true, site: site })
                               }}
                             >
                               <Trash2 className="w-4 h-4 mr-2" />
@@ -420,8 +412,9 @@ function DashboardContent() {
       <Dialog
         open={deleteDialog.isOpen}
         onOpenChange={(open) => {
+          if (isDeleting) return; // no cerrar mientras borra
           console.log("[v0] Delete dialog state changed:", open)
-          setDeleteDialog({ isOpen: open, site: null })
+          setDeleteDialog(prev => ({ isOpen: open, site: open ? prev.site : null }))
         }}
       >
         <DialogContent>
@@ -435,6 +428,7 @@ function DashboardContent() {
           <DialogFooter>
             <Button
               variant="outline"
+              disabled={isDeleting}
               onClick={() => {
                 console.log("[v0] Delete dialog cancelled")
                 setDeleteDialog({ isOpen: false, site: null })
@@ -444,12 +438,23 @@ function DashboardContent() {
             </Button>
             <Button
               variant="destructive"
+              disabled={!deleteDialog.site || isDeleting}
               onClick={() => {
                 console.log("[v0] Delete confirmed for site:", deleteDialog.site?.id)
                 deleteDialog.site && handleDeleteSite(deleteDialog.site)
               }}
             >
-              Eliminar
+              {isDeleting ? (
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className="h-4 w-4 rounded-full animate-spin border-2 border-muted-foreground/30 border-t-current"
+                    aria-hidden
+                  />
+                  Eliminando…
+                </span>
+              ) : (
+                "Eliminar"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

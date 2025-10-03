@@ -2,14 +2,20 @@
 "use client";
 import axios from "axios";
 
+//
+// 👇 Cliente SOLO para el backend de AUTH (proxied por Next)
+//     /api/auth/*  ->  AUTH_SERVICE/:path*
+//
 export const api = axios.create({
-  baseURL: "/api",            // Se reescribe hacia el backend
-  withCredentials: true,      // <-- importante para la cookie httpOnly
+  baseURL: "/api/auth",
+  withCredentials: true, // importante para la cookie httpOnly
 });
 
 // -- LOGS de requests --
 api.interceptors.request.use((config) => {
-  console.log("[api] ->", config.method?.toUpperCase(), config.baseURL + config.url, {
+  const base = config.baseURL ?? "";
+  const url = (config.url ?? "").startsWith("http") ? config.url : base + (config.url ?? "");
+  console.log("[auth api] ->", config.method?.toUpperCase(), url, {
     withCredentials: config.withCredentials,
     headers: config.headers,
   });
@@ -19,18 +25,18 @@ api.interceptors.request.use((config) => {
 // -- LOGS de responses --
 api.interceptors.response.use(
   (res) => {
-    console.log("[api] <-", res.status, res.config.url, res.data);
+    console.log("[auth api] <-", res.status, res.config.url, res.data);
     return res;
   },
   (err) => {
     const status = err?.response?.status;
-    const data   = err?.response?.data;
-    console.warn("[api] x-", status, err?.config?.url, data);
+    const data = err?.response?.data;
+    console.warn("[auth api] x-", status, err?.config?.url, data);
     return Promise.reject(err);
   }
 );
 
-// -- Helpers --
+// -- Types --
 export type MeResponse = {
   uid: string;
   email?: string;
@@ -39,6 +45,7 @@ export type MeResponse = {
   profile?: Record<string, unknown> | null;
 };
 
+// -- Helpers (rutas relativas al baseURL /api/auth) --
 export async function getMe(): Promise<MeResponse | null> {
   try {
     const { data } = await api.get<MeResponse>("/users/me");

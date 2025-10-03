@@ -4,20 +4,19 @@ const nextConfig = {
   typescript: { ignoreBuildErrors: true },
   images: { unoptimized: true },
 
-  // 🔁 Reescribe /api/* a tu backend (mejor para cookies httpOnly y evita CORS)
   async rewrites() {
-    const backend =
-      process.env.NEXT_PUBLIC_BACKEND_AUTH_URL;
+    const AUTH = process.env.NEXT_PUBLIC_BACKEND_AUTH_URL;
+    const PAGES = process.env.NEXT_PUBLIC_BACKEND_URL;
 
     return [
-      {
-        source: "/api/:path*",
-        destination: `${backend}/:path*`,
-      },
+      { source: "/api/auth/:path*", destination: `${AUTH}/:path*` },
+      { source: "/api/pages", destination: `${PAGES}/pages` },
+      { source: "/api/pages/:path*", destination: `${PAGES}/:path*` },
+      { source: "/api/nicknames/:path*", destination: `${PAGES}/nicknames/:path*` },
+      { source: "/api/events/:path*", destination: `${PAGES}/events/:path*` },
     ];
   },
 
-  // 🛡️ Ayuda con popups de Firebase (evita bloqueos por COOP/COEP)
   async headers() {
     return [
       {
