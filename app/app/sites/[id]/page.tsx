@@ -433,7 +433,7 @@ function SiteOverviewContent() {
                   <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
                     <p className="font-medium text-blue-900 dark:text-blue-100">Comparte tu sitio</p>
                     <p className="text-blue-700 dark:text-blue-300">
-                      Comparte tu URL en redes sociales para obtener tus primeras visitas.
+                      Comparte tu URL en redes sociales para obtener visitas.
                     </p>
                   </div>
                 )}
