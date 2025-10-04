@@ -13,22 +13,44 @@ import ContentCreatorTemplate from "@/components/blueprints/content-creator-v1"
 import { fetchPublishedByNickname } from "@/lib/pages-api"
 import { pagePublishedToSite, type Site } from "@/lib/site-adapter"
 
+// ---------- PROTECCIÓN DE RUTAS DEL SISTEMA ----------
+const RESERVED = new Set([
+  // carpetas/paths internas
+  "app", "auth", "pricing", "onboarding", "billing", "app", "sites",
+  // APIs y next internals
+  "api", "_next",
+  // archivos raíz comunes
+  "favicon.ico", "robots.txt", "sitemap.xml", "manifest.json",
+  // estáticos/prefs
+  "static", "assets", "images",
+  // por si venías de /s/:nick
+  "s"
+])
+
+// nickname válido: letras/números/guiones, 1-30, sin guion al inicio/fin
+const NICK_RE = /^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$/i
+function isReservedOrInvalid(nick: string) {
+  if (!nick) return true
+  if (RESERVED.has(nick)) return true
+  if (!NICK_RE.test(nick)) return true
+  // bloquea prefijos delicados
+  if (nick.startsWith("api") || nick.startsWith("_next")) return true
+  return false
+}
+
 // --- helper para eventos públicos ---
-async function recordEvent(type: "view" | "whatsapp_click", payload?: Record<string, any>, nickname?: string) {
+async function recordEvent(
+  type: "view" | "contact_click" | "form_submit",
+  payload?: Record<string, any>,
+  nickname?: string
+) {
   try {
     await fetch("/api/events", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      // endpoint público del backend acepta pageId O nickname; aquí mandamos nickname
-      body: JSON.stringify({
-        type,
-        nickname,
-        payload: payload ?? {},
-      }),
+      body: JSON.stringify({ type, nickname, payload: payload ?? {} }),
     })
-  } catch {
-    // silencioso: no bloquea el render
-  }
+  } catch { }
 }
 
 export default function PublicSitePage() {
@@ -41,7 +63,15 @@ export default function PublicSitePage() {
   // Carga contenido publicado por nickname
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
+
+    // ---------- GUARD: no llames API si el slug es reservado/ inválido ----------
+    if (isReservedOrInvalid(nickname)) {
+      setSite(null)
+      setIsLoading(false)
+      return
+    }
+
+    ; (async () => {
       setIsLoading(true)
       try {
         const resp = await fetchPublishedByNickname(nickname)
@@ -58,26 +88,38 @@ export default function PublicSitePage() {
         if (!cancelled) setIsLoading(false)
       }
     })()
-    return () => {
-      cancelled = true
-    }
+
+    return () => { cancelled = true }
   }, [nickname])
 
-  // (Opcional) tracking WhatsApp: delega clicks a enlaces wa.me / whatsapp
+  const trackContact = useCallback(
+    (payload: Record<string, any>) => {
+      if (!site?.template) return
+      recordEvent("contact_click", { ...payload, blueprint: site.template }, nickname)
+    },
+    [nickname, site?.template]
+  )
+
   const onClickCapture = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      const path = e.composedPath?.() as HTMLElement[] | undefined
-      const el = path?.find(
-        (n: any) =>
-          n?.tagName === "A" &&
-          typeof n?.href === "string" &&
-          /(wa\.me|api\.whatsapp\.com)/i.test(n.href)
+      const path = (e.composedPath?.() as HTMLElement[]) || []
+      const el = path.find(
+        (n: any) => n?.tagName === "A" && typeof n?.href === "string"
       ) as HTMLAnchorElement | undefined
-      if (el) {
-        recordEvent("whatsapp_click", { href: el.href }, nickname)
+
+      if (!el || (el.dataset && el.dataset.contactExplicit === "1")) return
+
+      const href = el.href
+      let method: "whatsapp" | "email" | "tel" | "link" = "link"
+      if (/^(mailto:)/i.test(href)) method = "email"
+      else if (/^(tel:)/i.test(href)) method = "tel"
+      else if (/(wa\.me|api\.whatsapp\.com)/i.test(href)) method = "whatsapp"
+
+      if (site?.template) {
+        recordEvent("contact_click", { href, method, source: "capture", blueprint: site.template }, nickname)
       }
     },
-    [nickname]
+    [nickname, site?.template]
   )
 
   const renderTemplate = () => {
@@ -86,13 +128,13 @@ export default function PublicSitePage() {
       // case "mei-hoff-v1":
       //   return <MeiHoffV1Template site={site} isEditing={false} onUpdate={() => {}} />
       case "lawyer-v1":
-        return <LawyerV1Template site={site} isEditing={false} onUpdate={() => {}} />
+        return <LawyerV1Template site={site} isEditing={false} onUpdate={() => {}} onContactEvent={trackContact} />
       case "law-firm-v1":
-        return <LawFirmV1Template site={site} isEditing={false} onUpdate={() => {}} />
+        return <LawFirmV1Template site={site} isEditing={false} onUpdate={() => {}} onContactEvent={trackContact} />
       // case "content-creator-v1":
       //   return <ContentCreatorTemplate site={site} isEditing={false} onUpdate={() => {}} />
-      // default:
-      //   return <MeiHoffV1Template site={site} isEditing={false} onUpdate={() => {}} />
+      default:
+        return null
     }
   }
 
@@ -104,7 +146,7 @@ export default function PublicSitePage() {
     )
   }
 
-  // Si no hay sitio, puede ser 404 o no publicado/pausado (el backend público devuelve 404)
+  // 404 / no publicado
   if (!site) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -126,8 +168,6 @@ export default function PublicSitePage() {
       </div>
     )
   }
-
-  // Nota: el endpoint público solo devuelve "published", por lo que no gestionamos "paused" aquí.
 
   return <div onClickCapture={onClickCapture}>{renderTemplate()}</div>
 }

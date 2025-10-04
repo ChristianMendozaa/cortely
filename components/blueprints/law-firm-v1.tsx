@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -10,6 +10,8 @@ import { EditModal } from "@/components/ui/edit-modal"
 import type { Site } from "@/lib/simulate-db"
 import type { ListField } from "@/components/ui/edit-modal"
 import { ProtectedPage } from "../protected-page"
+
+const stopKeys = (e: React.KeyboardEvent) => e.stopPropagation()
 
 // Icons
 const ScaleIcon = () => (
@@ -96,6 +98,7 @@ interface LawFirmV1Props {
   site: { template: string; status?: "draft" | "published" | "paused"; data: LawFirmData }
   isEditing?: boolean
   onUpdate?: (updates: LawFirmData) => void
+  onContactEvent?: (payload: Record<string, any>) => void // ← NUEVO
 }
 
 // Mapeo de iconos por clave declarada en content.practiceAreas.areas[i].icon
@@ -108,7 +111,8 @@ const iconMap: Record<string, React.FC> = {
   heart: HeartIcon,
 }
 
-export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirmV1Props) {
+
+export function LawFirmV1Template({ site, isEditing = false, onUpdate, onContactEvent }: LawFirmV1Props) {
   // estado
   const [editModal, setEditModal] = useState<{
     isOpen: boolean
@@ -145,7 +149,6 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
   const faq = content?.faq ?? {}
   const contact = content?.contact ?? {}
   const footer = content?.footer ?? {}
-
 
   // openEditModal
   const openEditModal = (
@@ -239,6 +242,175 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
     )
   }
 
+  // WhatsApp con mensaje
+  const waHrefWithMessage = (phone?: string, message?: string) => {
+    if (!phone) return "#"
+    const number = phone.replace(/[^\d]/g, "")
+    const text = encodeURIComponent(message || "")
+    return `https://wa.me/${number}${text ? `?text=${text}` : ""}`
+  }
+
+  // Emite contacto explícito (coincide con tu orquestador)
+  const emitContact = (info: {
+    method: "whatsapp" | "email" | "tel" | "link"
+    href: string
+    section: string
+    label?: string
+  }) => {
+    onContactEvent?.({
+      ...info,
+      source: "explicit",
+      blueprint: site?.template,
+    })
+  }
+
+  // --- Formulario de Consulta (estado y helpers) ---
+  const [form, setForm] = useState({
+    name: "",
+    company: "",
+    email: "",
+    phone: "",
+    subject: "",
+    message: "",
+    privacy: false,
+  })
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const setField = (key: keyof typeof form, value: any) =>
+    setForm((f) => ({ ...f, [key]: value }))
+
+  const contactCardRef = useRef<HTMLDivElement>(null)
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
+
+  const readFormFromDom = () => {
+    const root = contactCardRef.current
+    if (!root) return null
+    const q = <T extends HTMLElement = HTMLElement>(sel: string) =>
+      root.querySelector(sel) as T | null
+
+    const byPh = (ph?: string) =>
+      (ph ? q<HTMLInputElement | HTMLTextAreaElement>(`[placeholder="${ph}"]`)?.value : "") || ""
+
+    const name = byPh(content.contact.formFields.name)
+    const company = byPh(content.contact.formFields.company)
+    const email = byPh(content.contact.formFields.email)
+    const phone = byPh(content.contact.formFields.phone)
+    const message = byPh(content.contact.formFields.message)
+    const subject = (q<HTMLSelectElement>("select")?.value || "").trim()
+    const privacy = !!q<HTMLInputElement>("#privacy-law-firm")?.checked
+
+    return { name, company, email, phone, subject, message, privacy }
+  }
+
+  const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+  const phoneDigits = (v: string) => v.replace(/[^\d]/g, "")
+
+  const validateValues = (v: ReturnType<typeof readFormFromDom>) => {
+    const e: Record<string, string> = {}
+    if (!v) return { ok: false, errors: { general: "No se pudo leer el formulario" } }
+    if (!v.name.trim()) e.name = "Requerido"
+    if (!v.email.trim()) e.email = "Requerido"
+    else if (!emailOk(v.email)) e.email = "Email inválido"
+    if (!v.phone.trim()) e.phone = "Requerido"
+    else if (phoneDigits(v.phone).length < 6) e.phone = "Teléfono inválido"
+    if (!v.subject || v.subject === "Seleccione un área") e.subject = "Seleccione un área"
+    if (!v.message.trim()) e.message = "Requerido"
+    if (!v.privacy) e.privacy = "Debe aceptar la política de privacidad"
+    return { ok: Object.keys(e).length === 0, errors: e }
+  }
+
+  const buildWaMessageFrom = (v: NonNullable<ReturnType<typeof readFormFromDom>>) => {
+    const firma = data?.name || "la firma"
+    return `Consulta desde el sitio web de ${firma}
+
+Nombre: ${v.name}
+Empresa: ${v.company || "-"}
+Email: ${v.email}
+Teléfono: ${v.phone}
+Área/Asunto: ${v.subject}
+Mensaje:
+${v.message}
+
+He leído y acepto la política de privacidad: ${v.privacy ? "Sí" : "No"}`
+  }
+
+  const handleUncontrolledSubmit = (e?: React.SyntheticEvent) => {
+    if (e) e.preventDefault()
+    const values = readFormFromDom()
+    const { ok, errors } = validateValues(values)
+    setFormErrors(errors)
+    if (!ok || !values) return
+
+    const href = waHrefWithMessage(content?.contact?.whatsapp, buildWaMessageFrom(values))
+
+    if (!content?.contact?.whatsapp) {
+      // feedback rápido si falta el número
+      alert("Falta configurar un número de WhatsApp en content.contact.whatsapp")
+      return
+    }
+
+    emitContact({
+      method: "whatsapp",
+      href,
+      section: "contact_form",
+      label: "Enviar consulta por WhatsApp",
+    })
+
+    // navegación directa -> menos probabilidades de popup bloqueado
+    window.location.href = href
+  }
+
+  const validateForm = () => {
+    const e: Record<string, string> = {}
+    if (!form.name.trim()) e.name = "Requerido"
+    if (!form.email.trim()) e.email = "Requerido"
+    else if (!emailOk(form.email)) e.email = "Email inválido"
+    if (!form.phone.trim()) e.phone = "Requerido"
+    else if (phoneDigits(form.phone).length < 6) e.phone = "Teléfono inválido"
+    if (!form.subject.trim()) e.subject = "Seleccione un área"
+    if (!form.message.trim()) e.message = "Requerido"
+    if (!form.privacy) e.privacy = "Debe aceptar la política de privacidad"
+    setErrors(e)
+    return Object.keys(e).length === 0
+  }
+
+  const buildWaMessage = () => {
+    const firma = data?.name || "la firma"
+    return (
+      `Consulta desde el sitio web de ${firma}
+
+Nombre: ${form.name}
+Empresa: ${form.company || "-"}
+Email: ${form.email}
+Teléfono: ${form.phone}
+Área/Asunto: ${form.subject}
+Mensaje:
+${form.message}
+
+He leído y acepto la política de privacidad: ${form.privacy ? "Sí" : "No"}`
+    )
+  }
+
+  const handleSendWhatsApp = () => {
+    if (!validateForm()) return
+
+    const msg = buildWaMessage()
+    const href = waHrefWithMessage(content?.contact?.whatsapp, msg)
+
+    // Emitimos evento SOLO si pasó validación
+    emitContact({
+      method: "whatsapp",
+      href,
+      section: "contact_form",
+      label: "Enviar consulta por WhatsApp",
+    })
+
+    // Abrimos WhatsApp
+    if (href && href !== "#") {
+      window.open(href, "_blank", "noopener,noreferrer")
+    }
+  }
+
   // Helpers para links en modo publicado
   const waHref = (phone?: string) =>
     phone ? `https://wa.me/${phone.replace(/[^\d]/g, "")}` : "#"
@@ -246,8 +418,12 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
   const mailHref = (email?: string, subject?: string) =>
     email ? `mailto:${email}?subject=${encodeURIComponent(subject || "")}` : "#"
 
+  const telHref = (phone?: string) =>
+    phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : "#"
+
   const PageShell = ({ children }: { children: React.ReactNode }) =>
     isEditing ? <ProtectedPage>{children}</ProtectedPage> : <>{children}</>
+
 
   return (
     <PageShell>
@@ -270,14 +446,40 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                   <a href="#contacto" className="text-gray-300 hover:text-white transition-colors">Contacto</a>
                 </nav>
 
-                {/* Botón Contactar (email) */}
-                {!isEditing ? (
-                  <a className="inline-flex" href={mailHref(content.contact.email)}>
-                    <Button className="bg-white text-black hover:bg-gray-200"><MailIcon /><span className="ml-2">Contactar</span></Button>
-                  </a>
-                ) : (
-                  <Button className="bg-white text-black hover:bg-gray-200" disabled>
-                    <MailIcon /><span className="ml-2">Contactar</span>
+                {/* Botón Contactar (WhatsApp) */}
+                {!isEditing ? (() => {
+                  const defaultMsg =
+                    `Hola, quiero contactar a ${data?.name || "la firma"}` +
+                    (hero?.subtitle ? ` sobre: ${hero.subtitle}` : "") +
+                    `.`
+                  const href = waHrefWithMessage(content?.contact?.whatsapp, defaultMsg)
+
+                  return (
+                    <a
+                      className="inline-flex"
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-contact-explicit="1"
+                      onClick={() =>
+                        emitContact({
+                          method: "whatsapp",
+                          href,
+                          section: "header",
+                          label: "Contactar (header)",
+                        })
+                      }
+                    >
+                      <Button className="bg-green-500 text-black hover:bg-green-400">
+                        <PhoneIcon />
+                        <span className="ml-2">Contactar</span>
+                      </Button>
+                    </a>
+                  )
+                })() : (
+                  <Button className="bg-green-500 text-black hover:bg-green-400" disabled>
+                    <PhoneIcon />
+                    <span className="ml-2">Contactar</span>
                   </Button>
                 )}
               </div>
@@ -334,20 +536,54 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                 </EditableElement>
 
                 <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
-                  {/* CTA primaria -> WhatsApp */}
-                  {!isEditing ? (
-                    <a className="inline-flex" href={mailHref(contact?.email, hero?.title || data?.name)}>
-                      <Button size="lg" className="bg-green-500 text-black hover:bg-green-400 px-8 py-4 text-lg font-semibold">
-                        <PhoneIcon />
-                        <EditableElement type="text" field="content.hero.ctaPrimary" value={content.hero.ctaPrimary} title="Botón principal" className="ml-2">
-                          {content.hero.ctaPrimary}
-                        </EditableElement>
-                      </Button>
-                    </a>
-                  ) : (
+                  {/* CTA primaria -> WhatsApp con mensaje */}
+                  {!isEditing ? (() => {
+                    const defaultMsg =
+                      `Hola, quiero agendar una consulta con ${data?.name || "la firma"}` +
+                      (hero?.subtitle ? ` sobre: ${hero.subtitle}` : "") +
+                      `.`
+                    const href = waHrefWithMessage(content?.contact?.whatsapp, defaultMsg)
+
+                    return (
+                      <a
+                        className="inline-flex"
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-contact-explicit="1"
+                        onClick={() =>
+                          emitContact({
+                            method: "whatsapp",
+                            href,
+                            section: "hero",
+                            label: content?.hero?.ctaPrimary || "Agendar consulta"
+                          })
+                        }
+                      >
+                        <Button size="lg" className="bg-green-500 text-black hover:bg-green-400 px-8 py-4 text-lg font-semibold">
+                          <PhoneIcon />
+                          <EditableElement
+                            type="text"
+                            field="content.hero.ctaPrimary"
+                            value={content.hero.ctaPrimary}
+                            title="Botón principal"
+                            className="ml-2"
+                          >
+                            {content.hero.ctaPrimary}
+                          </EditableElement>
+                        </Button>
+                      </a>
+                    )
+                  })() : (
                     <Button size="lg" className="bg-white text-black hover:bg-gray-200 px-8 py-4 text-lg font-semibold">
                       <PhoneIcon />
-                      <EditableElement type="text" field="content.hero.ctaPrimary" value={content.hero.ctaPrimary} title="Botón principal" className="ml-2">
+                      <EditableElement
+                        type="text"
+                        field="content.hero.ctaPrimary"
+                        value={content.hero.ctaPrimary}
+                        title="Botón principal"
+                        className="ml-2"
+                      >
                         {content.hero.ctaPrimary}
                       </EditableElement>
                     </Button>
@@ -355,7 +591,18 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
 
                   {/* CTA secundaria -> Email */}
                   {!isEditing ? (
-                    <a href={mailHref(content.contact.email)}>
+                    <a
+                      href={mailHref(content.contact.email, content?.hero?.title || data?.name)}
+                      data-contact-explicit="1"
+                      onClick={() =>
+                        emitContact({
+                          method: "email",
+                          href: mailHref(content.contact.email, content?.hero?.title || data?.name),
+                          section: "hero",
+                          label: content?.hero?.ctaSecondary || "Contactar por email"
+                        })
+                      }
+                    >
                       <Button variant="outline" size="lg" className="border-white text-white hover:bg-white hover:text-black px-8 py-4 text-lg bg-transparent">
                         <MailIcon />
                         <EditableElement type="text" field="content.hero.ctaSecondary" value={content.hero.ctaSecondary} title="Botón secundario" className="ml-2">
@@ -941,7 +1188,22 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
 
                 <div className="grid lg:grid-cols-2 gap-12">
                   {/* Contact Form (usa labels del formFields) */}
-                  <div>
+                  <div
+                    ref={contactCardRef}
+                    onKeyDownCapture={stopKeys}
+                    onClickCapture={(ev) => {
+                      if (isEditing) return
+                      const target = ev.target as HTMLElement
+
+                      // SOLO interceptar el mailto del botón de envío
+                      const mailLink = target.closest('a[href^="mailto:"]') as HTMLAnchorElement | null
+                      if (mailLink) {
+                        ev.preventDefault()
+                        ev.stopPropagation()
+                        handleUncontrolledSubmit()
+                      }
+                    }}
+                  >
                     <Card className="bg-gray-800 border-gray-700">
                       <CardHeader>
                         <CardTitle className="text-white text-2xl">Formulario de Consulta</CardTitle>
@@ -992,7 +1254,18 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                         ) : (
                           <Button className="w-full bg-white text-black hover:bg-gray-200 py-3 text-lg font-semibold" disabled>Enviar consulta</Button>
                         )}
-                        <p className="text-center text-sm text-gray-400">Respuesta garantizada en 24 horas • Consulta inicial gratuita</p>
+
+                        {Object.keys(formErrors).length > 0 && (
+                          <div className="mt-3 text-sm text-red-400 space-y-1">
+                            {formErrors.general && <div>• {formErrors.general}</div>}
+                            {formErrors.name && <div>• Nombre: {formErrors.name}</div>}
+                            {formErrors.email && <div>• Email: {formErrors.email}</div>}
+                            {formErrors.phone && <div>• Teléfono: {formErrors.phone}</div>}
+                            {formErrors.subject && <div>• Asunto: {formErrors.subject}</div>}
+                            {formErrors.message && <div>• Mensaje: {formErrors.message}</div>}
+                            {formErrors.privacy && <div>• {formErrors.privacy}</div>}
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   </div>
@@ -1009,7 +1282,25 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                           <div className="ml-4">
                             <p className="text-gray-400 text-sm">Teléfono</p>
                             <EditableElement type="text" field="content.contact.phone" value={content.contact.phone} title="Teléfono principal">
-                              <p className="text-white font-medium">{content.contact.phone}</p>
+                              {!isEditing ? (
+                                <a
+                                  href={telHref(content.contact.phone)}
+                                  className="text-white font-medium underline hover:text-gray-300"
+                                  data-contact-explicit="1"
+                                  onClick={() =>
+                                    emitContact({
+                                      method: "tel",
+                                      href: telHref(content.contact.phone),
+                                      section: "contact_info",
+                                      label: "Llamar (contacto)"
+                                    })
+                                  }
+                                >
+                                  {content.contact.phone}
+                                </a>
+                              ) : (
+                                <p className="text-white font-medium">{content.contact.phone}</p>
+                              )}
                             </EditableElement>
                           </div>
                         </div>
@@ -1022,9 +1313,19 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                             <EditableElement type="text" field="content.contact.whatsapp" value={content.contact.whatsapp} title="Número de WhatsApp">
                               {!isEditing ? (
                                 <a
-                                  href={waHref(contact?.whatsapp)} target="_blank"
+                                  href={waHrefWithMessage(contact?.whatsapp, `Hola, quisiera hacer una consulta.`)}
+                                  target="_blank"
                                   rel="noreferrer"
                                   className="text-white font-medium underline"
+                                  data-contact-explicit="1"
+                                  onClick={() =>
+                                    emitContact({
+                                      method: "whatsapp",
+                                      href: waHrefWithMessage(contact?.whatsapp, `Hola, quisiera hacer una consulta.`),
+                                      section: "contact_info",
+                                      label: "WhatsApp (texto)"
+                                    })
+                                  }
                                 >
                                   {content.contact.whatsapp}
                                 </a>
@@ -1041,12 +1342,29 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                           <div className="ml-4">
                             <p className="text-gray-400 text-sm">Email</p>
                             <EditableElement type="text" field="content.contact.email" value={content.contact.email} title="Email de contacto">
-                              <p className="text-white font-medium">{content.contact.email}</p>
+                              {!isEditing ? (
+                                <a
+                                  href={mailHref(content.contact.email, content?.hero?.title || data?.name)}
+                                  className="text-white font-medium underline hover:text-gray-300"
+                                  data-contact-explicit="1"
+                                  onClick={() =>
+                                    emitContact({
+                                      method: "email",
+                                      href: mailHref(content.contact.email, content?.hero?.title || data?.name),
+                                      section: "contact_info",
+                                      label: "Email (contacto)"
+                                    })
+                                  }
+                                >
+                                  {content.contact.email}
+                                </a>
+                              ) : (
+                                <p className="text-white font-medium">{content.contact.email}</p>
+                              )}
                             </EditableElement>
                           </div>
                         </div>
 
-                        {/* Ubicación (texto + link en una sola edición) */}
                         {/* Ubicación (texto + link en una sola edición) */}
                         <div className="flex items-start">
                           <MapPinIcon />
@@ -1105,7 +1423,20 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                     {/* Quick WhatsApp */}
                     <div className="pt-2">
                       {!isEditing ? (
-                        <a href={waHref(content.contact.whatsapp)} target="_blank" rel="noreferrer">
+                        <a
+                          href={waHrefWithMessage(content.contact.whatsapp, `Hola, quisiera más información sobre sus servicios.`)}
+                          target="_blank"
+                          rel="noreferrer"
+                          data-contact-explicit="1"
+                          onClick={() =>
+                            emitContact({
+                              method: "whatsapp",
+                              href: waHrefWithMessage(content.contact.whatsapp, `Hola, quisiera más información sobre sus servicios.`),
+                              section: "contact_info",
+                              label: "WhatsApp (contacto rápido)"
+                            })
+                          }
+                        >
                           <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white">WhatsApp</Button>
                         </a>
                       ) : (
@@ -1121,9 +1452,11 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
           {/* Footer */}
           <footer className="bg-black py-16 border-t border-gray-800">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="max-w-6xl mx-auto">x``
-                <div className="grid md:grid-cols-4 gap-8 mb-12">
-                  <div className="md:col-span-2">
+              <div className="max-w-6xl mx-auto flex flex-col items-center text-center">
+                {/* Fila principal: Nombre + Contacto */}
+                <div className="flex flex-col md:flex-row items-center justify-center gap-12 w-full mb-12">
+                  {/* Nombre y descripción */}
+                  <div className="max-w-md">
                     <EditableElement type="text" field="name" value={content.name} title="Nombre de la firma">
                       <h3 className="text-2xl font-bold mb-4">{content.name}</h3>
                     </EditableElement>
@@ -1135,50 +1468,83 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate }: LawFirm
                     </EditableElement>
                   </div>
 
-                  <div>
-                    <h4 className="font-semibold mb-4">Legal</h4>
-                    <div className="space-y-3 text-gray-400 text-sm">
-                      <EditableElement type="text" field="content.footer.legalNotice" value={content.footer.legalNotice} title="Aviso legal">
-                        <p className="hover:text-white cursor-pointer transition-colors">{content.footer.legalNotice}</p>
-                      </EditableElement>
-                      <EditableElement type="text" field="content.footer.privacyPolicy" value={content.footer.privacyPolicy} title="Política de privacidad">
-                        <p className="hover:text-white cursor-pointer transition-colors">{content.footer.privacyPolicy}</p>
-                      </EditableElement>
-                      <EditableElement type="text" field="content.footer.termsOfService" value={content.footer.termsOfService} title="Términos de servicio">
-                        <p className="hover:text-white cursor-pointer transition-colors">{content.footer.termsOfService}</p>
-                      </EditableElement>
-                    </div>
-                  </div>
-
+                  {/* Contacto rápido */}
                   <div>
                     <h4 className="font-semibold mb-4">Contacto Rápido</h4>
                     <div className="space-y-3 text-gray-400 text-sm">
-                      <p>{content.contact.whatsapp}</p>
-                      <p>{content.contact.phone}</p>
-                      <p>{content.contact.email}</p>
+                      {/* WhatsApp */}
                       {!isEditing ? (
-                        <a href={waHref(content.contact.whatsapp)} target="_blank" rel="noreferrer">
-                          <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white">WhatsApp</Button>
+                        <a
+                          href={waHrefWithMessage(contact?.whatsapp, `Hola, quisiera hacer una consulta.`)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block text-white font-medium underline hover:text-gray-300"
+                          data-contact-explicit="1"
+                          onClick={() =>
+                            emitContact({
+                              method: "whatsapp",
+                              href: waHrefWithMessage(contact?.whatsapp, `Hola, quisiera hacer una consulta.`),
+                              section: "footer",
+                              label: "WhatsApp (footer)"
+                            })
+                          }
+                        >
+                          {content.contact.whatsapp}
                         </a>
                       ) : (
-                        <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" disabled>WhatsApp</Button>
+                        <p className="text-white font-medium">{content.contact.whatsapp}</p>
+                      )}
+
+                      {/* Teléfono */}
+                      {!isEditing ? (
+                        <a
+                          href={telHref(content.contact.phone)}
+                          className="block text-white font-medium underline hover:text-gray-300"
+                          data-contact-explicit="1"
+                          onClick={() =>
+                            emitContact({
+                              method: "tel",
+                              href: telHref(content.contact.phone),
+                              section: "footer",
+                              label: "Llamar (footer)"
+                            })
+                          }
+                        >
+                          {content.contact.phone}
+                        </a>
+                      ) : (
+                        <p className="text-white font-medium">{content.contact.phone}</p>
+                      )}
+
+                      {/* Email */}
+                      {!isEditing ? (
+                        <a
+                          href={mailHref(content.contact.email, content?.hero?.title || data?.name)}
+                          className="block text-white font-medium underline hover:text-gray-300"
+                          data-contact-explicit="1"
+                          onClick={() =>
+                            emitContact({
+                              method: "email",
+                              href: mailHref(content.contact.email, content?.hero?.title || data?.name),
+                              section: "footer",
+                              label: "Email (footer)"
+                            })
+                          }
+                        >
+                          {content.contact.email}
+                        </a>
+                      ) : (
+                        <p className="text-white font-medium">{content.contact.email}</p>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <Separator className="bg-gray-800 mb-8" />
+                <Separator className="bg-gray-800 mb-8 w-full" />
 
-                <div className="flex flex-col lg:flex-row justify-between items-center space-y-4 lg:space-y-0">
-                  <div className="text-gray-400 text-sm text-center lg:text-left">
-                    <p>© 2024 {content.name}. Todos los derechos reservados.</p>
-                    <EditableElement type="textarea" field="content.footer.disclaimer" value={content.footer.disclaimer} title="Descargo de responsabilidad" className="mt-2">
-                      <p className="mt-2">{content.footer.disclaimer}</p>
-                    </EditableElement>
-                  </div>
-                  <EditableElement type="text" field="content.footer.lastUpdated" value={content.footer.lastUpdated} title="Fecha de última actualización">
-                    <p className="text-gray-500 text-sm">{content.footer.lastUpdated}</p>
-                  </EditableElement>
+                {/* Derechos reservados */}
+                <div className="text-gray-400 text-sm">
+                  <p>© 2025 {content.name}. Todos los derechos reservados.</p>
                 </div>
               </div>
             </div>

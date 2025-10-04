@@ -27,8 +27,8 @@ INSERT INTO subscriptions (id, user_id, plan, status, trial_ends_at, created_at,
 INSERT INTO events (id, site_id, type, timestamp, payload) VALUES
 ('event-1', 'site-1', 'view', '2024-02-10T10:30:00Z', '{"ip": "192.168.1.1", "userAgent": "Mozilla/5.0"}'),
 ('event-2', 'site-1', 'view', '2024-02-10T14:15:00Z', '{"ip": "192.168.1.2", "userAgent": "Mozilla/5.0"}'),
-('event-3', 'site-1', 'whatsapp_click', '2024-02-10T14:20:00Z', '{"ip": "192.168.1.2", "button": "hero_cta"}'),
+('event-3', 'site-1', 'contact_click', '2024-02-10T14:20:00Z', '{"ip": "192.168.1.2", "button": "hero_cta"}'),
 ('event-4', 'site-1', 'view', '2024-02-11T09:45:00Z', '{"ip": "192.168.1.3", "userAgent": "Mozilla/5.0"}'),
 ('event-5', 'site-1', 'view', '2024-02-11T16:30:00Z', '{"ip": "192.168.1.4", "userAgent": "Mozilla/5.0"}'),
-('event-6', 'site-1', 'whatsapp_click', '2024-02-11T16:35:00Z', '{"ip": "192.168.1.4", "button": "contact_whatsapp"}'),
+('event-6', 'site-1', 'contact_click', '2024-02-11T16:35:00Z', '{"ip": "192.168.1.4", "button": "contact_whatsapp"}'),
 ('event-7', 'site-2', 'view', '2024-02-12T11:00:00Z', '{"ip": "192.168.1.5", "userAgent": "Mozilla/5.0"}');

@@ -318,7 +318,7 @@ export default function HomePage() {
               <CardContent className="p-4">
                 <h3 className="font-semibold mb-2">Restaurante La Cocina</h3>
                 <p className="text-sm text-muted-foreground mb-3">Menú digital con pedidos por WhatsApp</p>
-                <Link href="/s/demo-negocio" target="_blank">
+                <Link href="/demo-negocio" target="_blank">
                   <Button variant="outline" size="sm" className="w-full bg-transparent">
                     Ver Página
                   </Button>

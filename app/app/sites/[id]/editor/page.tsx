@@ -259,7 +259,7 @@ function EditorContent() {
   
   const handlePreview = () => {
     if (!currentSite) return
-    window.open(`/s/${currentSite.nickname}`, "_blank")
+    window.open(`/${currentSite.nickname}`, "_blank")
   }
 
   if (!currentSite || isLoading) {
@@ -463,7 +463,7 @@ function EditorContent() {
                         variant="outline"
                         size="sm"
                         className="w-full justify-start bg-transparent"
-                        onClick={() => window.open(`/s/${currentSite.nickname}`, "_blank")}
+                        onClick={() => window.open(`/${currentSite.nickname}`, "_blank")}
                       >
                         <ExternalLinkIcon />
                         <span className="ml-2">midominio.com/{currentSite.nickname}</span>

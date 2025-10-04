@@ -254,7 +254,7 @@ function DashboardContent() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {sites.map((site) => {
-              const siteAnalytics = site.meta || { views: 0, whatsappClicks: 0 }
+              const siteAnalytics = site.meta || { views: 0, contactClicks: 0 }
               
               return (
                 <Card key={site.id} className="group hover:shadow-lg transition-shadow">
@@ -302,7 +302,7 @@ function DashboardContent() {
                             {site.status === "published" && (
                               <DropdownMenuItem asChild>
                                 <Link
-                                  href={`/s/${site.nickname}`}
+                                  href={`/${site.nickname}`}
                                   target="_blank"
                                   onClick={() => handleDropdownClick("view", site.id)}
                                 >
@@ -349,8 +349,8 @@ function DashboardContent() {
                         <div className="text-xs text-muted-foreground">Visitas</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-lg font-semibold">{siteAnalytics.whatsappClicks}</div>
-                        <div className="text-xs text-muted-foreground">Clics WhatsApp</div>
+                        <div className="text-lg font-semibold">{siteAnalytics.contactClicks}</div>
+                        <div className="text-xs text-muted-foreground">Clics de Contacto</div>
                       </div>
                     </div>
 
@@ -365,7 +365,7 @@ function DashboardContent() {
 
                       {site.status === "published" ? (
                         <Button asChild variant="outline" size="sm">
-                          <Link href={`/s/${site.nickname}`} target="_blank">
+                          <Link href={`/${site.nickname}`} target="_blank">
                             <Eye className="w-4 h-4" />
                           </Link>
                         </Button>

@@ -10,7 +10,7 @@ export type BackendPage = {
   status: "draft" | "published" | "paused";
   meta?: {
     views?: number;
-    whatsappClicks?: number;
+    contactClicks?: number;
     lastEventAt?: string | null;
   };
   createdAt?: string | null;

@@ -7,7 +7,7 @@ export type DashboardSite = {
   nickname: string;
   status: "draft" | "published" | "paused";
   data: { name: string; description: string };
-  meta: { views: number; whatsappClicks: number };
+  meta: { views: number; contactClicks: number };
 };
 
 export function usePagesDashboard() {
@@ -32,7 +32,7 @@ export function usePagesDashboard() {
         },
         meta: {
           views: p.meta?.views ?? 0,
-          whatsappClicks: p.meta?.whatsappClicks ?? 0,
+          contactClicks: p.meta?.contactClicks ?? 0,
         },
       }));
 
@@ -55,9 +55,9 @@ export function usePagesDashboard() {
 
   // Mantengo analytics derivado para no tocar el Dashboard
   const analytics = useMemo(() => {
-    const map: Record<string, { views: number; whatsappClicks: number }> = {};
+    const map: Record<string, { views: number; contactClicks: number }> = {};
     for (const p of pages) {
-      map[p.id] = { views: p.meta.views, whatsappClicks: p.meta.whatsappClicks };
+      map[p.id] = { views: p.meta.views, contactClicks: p.meta.contactClicks };
     }
     return map;
   }, [pages]);

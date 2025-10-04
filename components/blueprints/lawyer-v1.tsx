@@ -151,6 +151,7 @@ interface LawyerV1Props {
   site: { template: string; status?: "draft" | "published" | "paused"; data: LawyerData }
   isEditing?: boolean
   onUpdate?: (updates: LawyerData) => void
+  onContactEvent?: (payload: Record<string, any>) => void
 }
 
 const genId = () => Math.random().toString(36).slice(2, 10)
@@ -183,7 +184,7 @@ function MapEmbed({
   );
 }
 
-export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1Props) {
+export function LawyerV1Template({ site, isEditing = false, onUpdate, onContactEvent }: LawyerV1Props) {
   const [editModal, setEditModal] = useState<{
     isOpen: boolean
     type: string
@@ -206,6 +207,97 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
   })
 
   const [isSaving, setIsSaving] = useState(false)
+
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    subject: "",
+    message: "",
+    privacy: false,
+  })
+
+  const [errors, setErrors] = useState<Partial<Record<
+    "name" | "phone" | "email" | "subject" | "message" | "privacy" | "whatsapp",
+    string
+  >>>({})
+
+  const setField =
+    (k: keyof typeof form) =>
+      (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        setForm((s) => ({ ...s, [k]: e.target.value }))
+
+  const setPrivacy = (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((s) => ({ ...s, privacy: e.target.checked }))
+
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i
+
+  function validateForm() {
+    const e: Partial<Record<
+      "name" | "phone" | "email" | "subject" | "message" | "privacy" | "whatsapp",
+      string
+    >> = {}
+
+    if (!form.name.trim()) e.name = "Este campo es obligatorio"
+    // Reglas: necesitas al menos un medio de contacto (tel o email)
+    if (!form.phone.trim() && !form.email.trim()) {
+      e.phone = "Indica teléfono o email"
+      e.email = "Indica teléfono o email"
+    }
+    if (form.email && !EMAIL_RE.test(form.email)) e.email = "Email inválido"
+    if (!form.subject.trim()) e.subject = "Este campo es obligatorio"
+    if (!form.message.trim() || form.message.trim().length < 10)
+      e.message = "Mínimo 10 caracteres"
+
+    // Si exiges privacidad marcada, valida:
+    if (!form.privacy) e.privacy = "Debes aceptar la política de privacidad"
+
+    // WhatsApp destino configurado
+    if (!normalizePhoneForWhatsApp(contact?.whatsapp))
+      e.whatsapp = "WhatsApp del despacho no está configurado"
+
+    return { valid: Object.keys(e).length === 0, errors: e }
+  }
+
+  const handleFormSubmitToWhatsApp = () => {
+    if (isEditing) return
+
+    const { valid, errors: e } = validateForm()
+    if (!valid) {
+      setErrors(e)
+      // focus + scroll al primer error
+      const firstKey = Object.keys(e)[0]
+      if (firstKey) {
+        requestAnimationFrame(() => {
+          const el = document.getElementById(`field-${firstKey}`) as HTMLElement | null
+          el?.focus()
+          el?.scrollIntoView({ behavior: "smooth", block: "center" })
+        })
+      }
+      return
+    }
+
+    const header = `Nueva consulta desde el sitio`
+    const lines = [
+      `Hola ${hero?.title || data?.name || ""}, me gustaría agendar una consulta.`,
+      ``,
+      `*Nombre:* ${form.name}`,
+      `*Teléfono:* ${form.phone || "-"}`,
+      `*Email:* ${form.email || "-"}`,
+      `*Asunto:* ${form.subject}`,
+      `*Descripción del caso:* ${form.message}`,
+      `*Privacidad aceptada:* ${form.privacy ? "Sí" : "No"}`,
+    ]
+    const msg = `${header}\n${lines.join("\n")}`
+    const url = buildWhatsAppLink(contact?.whatsapp, msg)
+    if (!url) return // ya lo valida validateForm, pero por seguridad
+
+    // ✅ ahora sí: primero registras el evento…
+    contactEvt({ button: "form_submit", method: "whatsapp" })
+
+    // …y luego abres WhatsApp
+    window.open(url, "_blank", "noopener,noreferrer")
+  }
 
   // Lee la base desde env y quita slashes finales
   const IMG_BASE =
@@ -298,7 +390,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
     value,
     title,
     className = "",
-    extras, // 👈 NUEVO
+    extras,
   }: {
     children: React.ReactNode
     type: string
@@ -328,6 +420,13 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
         </div>
       </div>
     )
+  }
+
+  const contactEvt = (payload: Record<string, any>) => {
+    if (isEditing) return
+    // si tu objeto site trae template/nickname, el blueprint ya lo manda desde la página,
+    // aquí solo pasamos información del botón/lugar
+    onContactEvent?.(payload)
   }
 
   const PageShell = ({ children }: { children: React.ReactNode }) =>
@@ -388,7 +487,10 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                   <Button
                     size="lg"
                     className="bg-white text-black hover:bg-gray-200 px-8 py-3 text-lg font-semibold w-full sm:w-auto"
-                    onClick={handleCTAWhatsApp}
+                    onClick={() => {
+                      contactEvt({ button: "hero_whatsapp", method: "whatsapp" })
+                      handleCTAWhatsApp()
+                    }}
                   >
                     <PhoneIcon />
                     <EditableElement
@@ -407,7 +509,10 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                     variant="outline"
                     size="lg"
                     className="border-white text-white hover:bg-white hover:text-black px-8 py-3 text-lg w-full sm:w-auto bg-transparent"
-                    onClick={handleCTAEmail}
+                    onClick={() => {
+                      contactEvt({ button: "hero_email", method: "email" })
+                      handleCTAEmail()
+                    }}
                   >
                     <MailIcon />
                     <EditableElement
@@ -817,53 +922,134 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                       <CardContent className="space-y-4">
                         <div className="grid sm:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-2">Nombre completo</label>
+                            <label htmlFor="field-name" className="block text-sm font-medium text-gray-300 mb-2">
+                              Nombre completo
+                            </label>
                             <input
+                              id="field-name"
                               type="text"
-                              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
+                              aria-invalid={!!errors.name}
+                              aria-describedby={errors.name ? "error-name" : undefined}
+                              className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.name ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
+                                }`}
                               placeholder="Tu nombre completo"
+                              value={form.name}
+                              onChange={setField("name")}
                             />
+                            {errors.name && (
+                              <p id="error-name" className="text-red-400 text-sm mt-1">{errors.name}</p>
+                            )}
                           </div>
+
                           <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-2">Teléfono</label>
+                            <label htmlFor="field-phone" className="block text-sm font-medium text-gray-300 mb-2">
+                              Teléfono
+                            </label>
                             <input
+                              id="field-phone"
                               type="tel"
-                              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
+                              aria-invalid={!!errors.phone}
+                              aria-describedby={errors.phone ? "error-phone" : undefined}
+                              className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.phone ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
+                                }`}
                               placeholder="Tu teléfono"
+                              value={form.phone}
+                              onChange={setField("phone")}
                             />
+                            {errors.phone && (
+                              <p id="error-phone" className="text-red-400 text-sm mt-1">{errors.phone}</p>
+                            )}
                           </div>
                         </div>
+
                         <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">Correo electrónico</label>
+                          <label htmlFor="field-email" className="block text-sm font-medium text-gray-300 mb-2">
+                            Correo electrónico
+                          </label>
                           <input
+                            id="field-email"
                             type="email"
-                            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
+                            aria-invalid={!!errors.email}
+                            aria-describedby={errors.email ? "error-email" : undefined}
+                            className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.email ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
+                              }`}
                             placeholder="tu@email.com"
+                            value={form.email}
+                            onChange={setField("email")}
                           />
+                          {errors.email && (
+                            <p id="error-email" className="text-red-400 text-sm mt-1">{errors.email}</p>
+                          )}
                         </div>
+
                         <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">Asunto legal</label>
+                          <label htmlFor="field-subject" className="block text-sm font-medium text-gray-300 mb-2">
+                            Asunto legal
+                          </label>
                           <input
+                            id="field-subject"
                             type="text"
-                            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
+                            aria-invalid={!!errors.subject}
+                            aria-describedby={errors.subject ? "error-subject" : undefined}
+                            className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.subject ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
+                              }`}
                             placeholder="Tipo de caso o consulta"
+                            value={form.subject}
+                            onChange={setField("subject")}
                           />
+                          {errors.subject && (
+                            <p id="error-subject" className="text-red-400 text-sm mt-1">{errors.subject}</p>
+                          )}
                         </div>
+
                         <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">Describe tu caso</label>
+                          <label htmlFor="field-message" className="block text-sm font-medium text-gray-300 mb-2">
+                            Describe tu caso
+                          </label>
                           <textarea
+                            id="field-message"
                             rows={4}
-                            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-white"
+                            aria-invalid={!!errors.message}
+                            aria-describedby={errors.message ? "error-message" : undefined}
+                            className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.message ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
+                              }`}
                             placeholder="Describe brevemente tu situación legal..."
-                          ></textarea>
+                            value={form.message}
+                            onChange={setField("message")}
+                          />
+                          {errors.message && (
+                            <p id="error-message" className="text-red-400 text-sm mt-1">{errors.message}</p>
+                          )}
                         </div>
+
                         <div className="flex items-start">
-                          <input type="checkbox" className="mt-1 mr-3" id="privacy" />
-                          <label htmlFor="privacy" className="text-sm text-gray-300">
+                          <input
+                            id="field-privacy"
+                            type="checkbox"
+                            aria-invalid={!!errors.privacy}
+                            className={`mt-1 mr-3 ${errors.privacy ? "outline outline-1 outline-red-500 rounded" : ""
+                              }`}
+                            checked={form.privacy}
+                            onChange={setPrivacy}
+                          />
+                          <label htmlFor="field-privacy" className="text-sm text-gray-300">
                             Acepto el tratamiento de mis datos personales conforme a la política de privacidad
                           </label>
                         </div>
-                        <Button className="w-full bg-white text-black hover:bg-gray-200">Enviar consulta</Button>
+                        {errors.privacy && (
+                          <p className="text-red-400 text-sm -mt-2">{errors.privacy}</p>
+                        )}
+
+                        <Button
+                          className="w-full bg-white text-black hover:bg-gray-200"
+                          onClick={handleFormSubmitToWhatsApp}
+                        >
+                          Enviar consulta
+                        </Button>
+
+                        {errors.whatsapp && (
+                          <p className="text-red-400 text-sm mt-2">{errors.whatsapp}</p>
+                        )}
                       </CardContent>
                     </Card>
                   </div>
@@ -885,10 +1071,12 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                           >
                             {!isEditing ? (
                               <a
+                                data-contact-explicit="1"
                                 href={buildWhatsAppLink(content.contact.whatsapp, `Hola ${content.hero.title}, me gustaría agendar una consulta.`)}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-gray-300 underline"
+                                onClick={() => contactEvt({ button: "contact_info_whatsapp", method: "whatsapp" })}
                               >
                                 {content.contact.whatsapp || "Configura tu WhatsApp"}
                               </a>
@@ -907,7 +1095,14 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate }: LawyerV1
                             title="Email de contacto"
                             className="ml-3"
                           >
-                            <span className="text-gray-300">{content.contact.email}</span>
+                            <a
+                              data-contact-explicit="1"
+                              href={buildMailto(contact.email, `Consulta legal para ${hero.title || data.name || ""}`)}
+                              onClick={() => contactEvt({ button: "contact_info_email", method: "email" })}
+                              className="text-gray-300 underline"
+                            >
+                              {contact.email}
+                            </a>
                           </EditableElement>
                         </div>
 
