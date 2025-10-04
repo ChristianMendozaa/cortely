@@ -246,7 +246,7 @@ function OnboardingContent() {
                 <div className="space-y-2">
                   <Label htmlFor="nickname">Nickname para tu URL</Label>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">midominio.com/</span>
+                    <span className="text-sm text-muted-foreground">https://pages-ruby-pi.vercel.app/</span>
                     <div className="relative flex-1">
                       <Input
                         id="nickname"

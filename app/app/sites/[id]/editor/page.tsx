@@ -161,7 +161,7 @@ function EditorContent() {
   const { isInTrial, canPublishSite, getTrialLimitMessage, getRemainingTrialDays } = useTrialLimits()
 
   const [currentSite, setCurrentSite] = useState<Site | null>(null)
-  const [previewMode, setPreviewMode] = useState<"mobile" | "desktop">("mobile")
+  const [previewMode, setPreviewMode] = useState<"mobile" | "desktop">("desktop")
   const [isLoading, setIsLoading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
@@ -247,7 +247,7 @@ function EditorContent() {
         template: pub.templateId,
       })
       setHasUnsavedChanges(false)
-      setSuccessMessage(`¡Sitio publicado! Tu página está online en midominio.com/${pub.nickname}`)
+      setSuccessMessage(`¡Sitio publicado! Tu página está online en https://pages-ruby-pi.vercel.app/${pub.nickname}`)
       setTimeout(() => setSuccessMessage(""), 5000)
     } catch (e) {
       console.error(e)
@@ -256,7 +256,7 @@ function EditorContent() {
       setIsLoading(false)
     }
   }
-  
+
   const handlePreview = () => {
     if (!currentSite) return
     window.open(`/${currentSite.nickname}`, "_blank")
@@ -290,7 +290,7 @@ function EditorContent() {
 
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold truncate">{currentSite.data.name}</h1>
-              <p className="text-sm text-muted-foreground truncate">midominio.com/{currentSite.nickname}</p>
+              <p className="text-sm text-muted-foreground truncate">https://pages-ruby-pi.vercel.app/{currentSite.nickname}</p>
             </div>
 
             <Badge variant={currentSite.status === "published" ? "default" : "secondary"} className="flex-shrink-0">
@@ -300,7 +300,7 @@ function EditorContent() {
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
             {/* Preview Mode Toggle */}
-            <div className="hidden lg:flex items-center gap-1 bg-muted rounded-lg p-1">
+            {/* <div className="hidden lg:flex items-center gap-1 bg-muted rounded-lg p-1">
               <Button
                 variant={previewMode === "mobile" ? "default" : "ghost"}
                 size="sm"
@@ -317,15 +317,15 @@ function EditorContent() {
               >
                 <MonitorIcon />
               </Button>
-            </div>
+            </div> */}
 
             <Separator orientation="vertical" className="h-6 hidden sm:block" />
 
             {/* Actions */}
-            <Button variant="outline" size="sm" onClick={handlePreview}>
+            {/* <Button variant="outline" size="sm" onClick={handlePreview}>
               <EyeIcon />
               <span className="hidden lg:inline ml-2">Previsualizar</span>
-            </Button>
+            </Button> */}
 
             <Button variant="outline" size="sm" onClick={handleSave} disabled={!hasUnsavedChanges || isSaving}>
               <SaveIcon />
@@ -337,9 +337,9 @@ function EditorContent() {
               <span className="hidden sm:inline ml-2">{isLoading ? "Publicando..." : "Publicar"}</span>
             </Button>
 
-            <div className="hidden sm:block">
+            {/* <div className="hidden sm:block">
               <ThemeToggle />
-            </div>
+            </div> */}
           </div>
         </div>
       </header>
@@ -466,7 +466,7 @@ function EditorContent() {
                         onClick={() => window.open(`/${currentSite.nickname}`, "_blank")}
                       >
                         <ExternalLinkIcon />
-                        <span className="ml-2">midominio.com/{currentSite.nickname}</span>
+                        <span className="ml-2">https://pages-ruby-pi.vercel.app/{currentSite.nickname}</span>
                       </Button>
                     </div>
                   </>

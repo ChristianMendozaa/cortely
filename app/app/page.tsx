@@ -172,12 +172,12 @@ function DashboardContent() {
                   </div>
                 </div>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
+                {/* <DropdownMenuItem asChild>
                   <Link href="/app/billing" onClick={() => handleDropdownClick("billing")}>
                     <Settings className="w-4 h-4 mr-2" />
                     Facturación
                   </Link>
-                </DropdownMenuItem>
+                </DropdownMenuItem> */}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => {
@@ -262,7 +262,7 @@ function DashboardContent() {
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
                         <CardTitle className="text-lg truncate">{site.data.name}</CardTitle>
-                        <CardDescription className="truncate">midominio.com/{site.nickname}</CardDescription>
+                        <CardDescription className="truncate">https://pages-ruby-pi.vercel.app/{site.nickname}</CardDescription>
                       </div>
 
                       <div className="flex items-center gap-2">

@@ -205,6 +205,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate, onContactE
     value: "",
     title: "",
   })
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
 
   const [isSaving, setIsSaving] = useState(false)
 
@@ -232,81 +233,38 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate, onContactE
 
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i
 
-  function validateForm() {
-    const e: Partial<Record<
-      "name" | "phone" | "email" | "subject" | "message" | "privacy" | "whatsapp",
-      string
-    >> = {}
-
-    if (!form.name.trim()) e.name = "Este campo es obligatorio"
-    // Reglas: necesitas al menos un medio de contacto (tel o email)
-    if (!form.phone.trim() && !form.email.trim()) {
-      e.phone = "Indica teléfono o email"
-      e.email = "Indica teléfono o email"
-    }
-    if (form.email && !EMAIL_RE.test(form.email)) e.email = "Email inválido"
-    if (!form.subject.trim()) e.subject = "Este campo es obligatorio"
-    if (!form.message.trim() || form.message.trim().length < 10)
-      e.message = "Mínimo 10 caracteres"
-
-    // Si exiges privacidad marcada, valida:
-    if (!form.privacy) e.privacy = "Debes aceptar la política de privacidad"
-
-    // WhatsApp destino configurado
-    if (!normalizePhoneForWhatsApp(contact?.whatsapp))
-      e.whatsapp = "WhatsApp del despacho no está configurado"
-
-    return { valid: Object.keys(e).length === 0, errors: e }
-  }
-
-  const handleFormSubmitToWhatsApp = () => {
-    if (isEditing) return
-
-    const { valid, errors: e } = validateForm()
-    if (!valid) {
-      setErrors(e)
-      // focus + scroll al primer error
-      const firstKey = Object.keys(e)[0]
-      if (firstKey) {
-        requestAnimationFrame(() => {
-          const el = document.getElementById(`field-${firstKey}`) as HTMLElement | null
-          el?.focus()
-          el?.scrollIntoView({ behavior: "smooth", block: "center" })
-        })
-      }
-      return
-    }
-
-    const header = `Nueva consulta desde el sitio`
-    const lines = [
-      `Hola ${hero?.title || data?.name || ""}, me gustaría agendar una consulta.`,
-      ``,
-      `*Nombre:* ${form.name}`,
-      `*Teléfono:* ${form.phone || "-"}`,
-      `*Email:* ${form.email || "-"}`,
-      `*Asunto:* ${form.subject}`,
-      `*Descripción del caso:* ${form.message}`,
-      `*Privacidad aceptada:* ${form.privacy ? "Sí" : "No"}`,
-    ]
-    const msg = `${header}\n${lines.join("\n")}`
-    const url = buildWhatsAppLink(contact?.whatsapp, msg)
-    if (!url) return // ya lo valida validateForm, pero por seguridad
-
-    // ✅ ahora sí: primero registras el evento…
-    contactEvt({ button: "form_submit", method: "whatsapp" })
-
-    // …y luego abres WhatsApp
-    window.open(url, "_blank", "noopener,noreferrer")
-  }
-
   // Lee la base desde env y quita slashes finales
-  const IMG_BASE =
-    (process.env.NEXT_PUBLIC_SERVER_IMAGES_URL || "").replace(/\/+$/, "");
+  const IMG_BASE = (process.env.NEXT_PUBLIC_SERVER_IMAGES_URL || "").replace(/\/+$/, "");
 
   // Si recibimos un id => compone la URL; si ya es URL absoluta, la deja igual (retrocompat)
   const toImgUrl = (value?: string) => {
     if (!value) return "";
     return /^https?:\/\//i.test(value) ? value : `${IMG_BASE}/${value}`;
+  };
+
+  /** ⬇️ Nuevo: uploader que sube a tu API y devuelve { id } */
+  const uploadImageFromBlueprint = async (file: File): Promise<{ id: string; url?: string }> => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("convert_webp", "true");
+
+    const res = await fetch(`${IMG_BASE}/upload-image/`, {
+      method: "POST",
+      body: form,
+      // 👉 descomenta lo que aplique a tu backend:
+      //credentials: "include", // si usas cookie de sesión
+      // headers: { Authorization: `Bearer ${token}` }, // si usas Bearer
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`Upload failed (${res.status}): ${text || "sin detalle"}`);
+    }
+
+    const json = await res.json().catch(() => ({} as any));
+    if (!json?.id) throw new Error("La API no devolvió 'id'");
+
+    return { id: json.id, url: `${IMG_BASE}/${json.id}` };
   };
 
   const data = (site?.data ?? { blueprint: "lawyer-v1" }) as LawyerData
@@ -338,6 +296,109 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate, onContactE
     const url = buildMailto(email, subject, body)
     if (!url) return console.warn("Email no configurado")
     window.location.href = url
+  }
+
+  const getEl = <T extends HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(id: string) =>
+    document.getElementById(id) as T | null
+
+  function readFormFromDom() {
+    const name = getEl<HTMLInputElement>('contact-name')?.value?.trim() ?? ''
+    const phone = getEl<HTMLInputElement>('contact-phone')?.value?.trim() ?? ''
+    const email = getEl<HTMLInputElement>('contact-email')?.value?.trim() ?? ''
+    const subject = getEl<HTMLSelectElement>('contact-subject')?.value?.trim() ?? ''
+    const message = getEl<HTMLTextAreaElement>('contact-message')?.value?.trim() ?? ''
+    const privacy = !!getEl<HTMLInputElement>('contact-privacy')?.checked
+    return { name, phone, email, subject, message, privacy }
+  }
+
+  const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
+  const phoneDigits = (v: string) => v.replace(/[^\d]/g, '')
+
+  function validateValues(v: ReturnType<typeof readFormFromDom>) {
+    const e: Record<string, string> = {}
+
+    if (!v.name) e.name = "Requerido"
+    if (!v.phone && !v.email) {
+      e.phone = "Indica teléfono o email"
+      e.email = "Indica teléfono o email"
+    }
+    if (v.email && !emailOk(v.email)) e.email = "Email inválido"
+    if (v.phone && phoneDigits(v.phone).length > 0 && phoneDigits(v.phone).length < 6)
+      e.phone = "Teléfono inválido"
+
+    if (!v.subject) e.subject = "Selecciona un área o indica un asunto"
+    if (!v.message) e.message = "Requerido"
+    if (!v.privacy) e.privacy = "Debes aceptar la política de privacidad"
+
+    if (!normalizePhoneForWhatsApp(contact?.whatsapp))
+      e.whatsapp = "WhatsApp del despacho no está configurado"
+
+    return { ok: Object.keys(e).length === 0, errors: e }
+  }
+
+  function buildWaMessageFrom(v: ReturnType<typeof readFormFromDom>) {
+    const nombre = hero?.title || data?.name || "el abogado"
+    return (
+      `Consulta desde el sitio web de ${nombre}
+
+Nombre: ${v.name || "-"}
+Email: ${v.email || "-"}
+Teléfono: ${v.phone || "-"}
+Asunto/Área: ${v.subject || "-"}
+Mensaje:
+${v.message || "-"}
+
+He leído y acepto la política de privacidad: ${v.privacy ? "Sí" : "No"}`
+    )
+  }
+
+  // Para enfocar el primer campo con error (mapea key -> id real)
+  const FIELD_ID_BY_KEY: Record<string, string> = {
+    name: "contact-name",
+    phone: "contact-phone",
+    email: "contact-email",
+    subject: "contact-subject",
+    message: "contact-message",
+    privacy: "contact-privacy",
+  }
+
+  const handleFormSubmitToWhatsApp = () => {
+    if (isEditing) return
+
+    const values = readFormFromDom()
+    const { ok, errors: e } = validateValues(values)
+    setErrors(e)
+
+    if (!ok) {
+      const firstKey = Object.keys(e)[0]
+      const firstId = firstKey ? FIELD_ID_BY_KEY[firstKey] : undefined
+      if (firstId) {
+        requestAnimationFrame(() => {
+          const el = document.getElementById(firstId) as HTMLElement | null
+          el?.focus()
+          el?.scrollIntoView({ behavior: "smooth", block: "center" })
+        })
+      }
+      return
+    }
+
+    const msg = buildWaMessageFrom(values)
+    const href = buildWhatsAppLink(contact?.whatsapp, msg)
+    if (!href) {
+      setErrors({ whatsapp: "WhatsApp del despacho no está configurado" })
+      return
+    }
+
+    onContactEvent?.({
+      method: "whatsapp",
+      href,
+      section: "contact_form",
+      label: "Enviar consulta por WhatsApp",
+      source: "explicit",
+      blueprint: site?.template,
+    })
+
+    window.open(href, "_blank", "noopener,noreferrer")
   }
 
   const openEditModal = (
@@ -428,7 +489,6 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate, onContactE
     // aquí solo pasamos información del botón/lugar
     onContactEvent?.(payload)
   }
-
   const PageShell = ({ children }: { children: React.ReactNode }) =>
     isEditing ? <ProtectedPage>{children}</ProtectedPage> : <>{children}</>
 
@@ -917,138 +977,118 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate, onContactE
                   <div>
                     <Card className="bg-gray-800 border-gray-700">
                       <CardHeader>
-                        <CardTitle className="text-white">Formulario de Contacto</CardTitle>
+                        <CardTitle className="text-white text-2xl">Formulario de Consulta</CardTitle>
                       </CardHeader>
-                      <CardContent className="space-y-4">
+
+                      <CardContent className="space-y-6">
+                        {/* Nombre + Teléfono */}
                         <div className="grid sm:grid-cols-2 gap-4">
                           <div>
-                            <label htmlFor="field-name" className="block text-sm font-medium text-gray-300 mb-2">
-                              Nombre completo
+                            <label className="block text-sm font-medium text-gray-300 mb-2">
+                              {content?.contact?.formFields?.name ?? "Nombre completo"}
                             </label>
                             <input
-                              id="field-name"
                               type="text"
-                              aria-invalid={!!errors.name}
-                              aria-describedby={errors.name ? "error-name" : undefined}
-                              className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.name ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
-                                }`}
-                              placeholder="Tu nombre completo"
-                              value={form.name}
-                              onChange={setField("name")}
+                              className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-white"
+                              placeholder={content?.contact?.formFields?.name ?? "Tu nombre completo"}
+                              id="contact-name"
                             />
-                            {errors.name && (
-                              <p id="error-name" className="text-red-400 text-sm mt-1">{errors.name}</p>
-                            )}
                           </div>
 
                           <div>
-                            <label htmlFor="field-phone" className="block text-sm font-medium text-gray-300 mb-2">
-                              Teléfono
+                            <label className="block text-sm font-medium text-gray-300 mb-2">
+                              {content?.contact?.formFields?.phone ?? "Teléfono"}
                             </label>
                             <input
-                              id="field-phone"
                               type="tel"
-                              aria-invalid={!!errors.phone}
-                              aria-describedby={errors.phone ? "error-phone" : undefined}
-                              className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.phone ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
-                                }`}
-                              placeholder="Tu teléfono"
-                              value={form.phone}
-                              onChange={setField("phone")}
+                              className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-white"
+                              placeholder={content?.contact?.formFields?.phone ?? "Tu teléfono"}
+                              id="contact-phone"
                             />
-                            {errors.phone && (
-                              <p id="error-phone" className="text-red-400 text-sm mt-1">{errors.phone}</p>
-                            )}
                           </div>
                         </div>
 
+                        {/* Email */}
                         <div>
-                          <label htmlFor="field-email" className="block text-sm font-medium text-gray-300 mb-2">
-                            Correo electrónico
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            {content?.contact?.formFields?.email ?? "Correo electrónico"}
                           </label>
                           <input
-                            id="field-email"
                             type="email"
-                            aria-invalid={!!errors.email}
-                            aria-describedby={errors.email ? "error-email" : undefined}
-                            className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.email ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
-                              }`}
-                            placeholder="tu@email.com"
-                            value={form.email}
-                            onChange={setField("email")}
+                            className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-white"
+                            placeholder={content?.contact?.formFields?.email ?? "tu@email.com"}
+                            id="contact-email"
                           />
-                          {errors.email && (
-                            <p id="error-email" className="text-red-400 text-sm mt-1">{errors.email}</p>
-                          )}
                         </div>
 
+                        {/* Asunto / Área (desde servicios) */}
                         <div>
-                          <label htmlFor="field-subject" className="block text-sm font-medium text-gray-300 mb-2">
-                            Asunto legal
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            {content?.contact?.formFields?.subject ?? "Asunto / Área"}
                           </label>
-                          <input
-                            id="field-subject"
-                            type="text"
-                            aria-invalid={!!errors.subject}
-                            aria-describedby={errors.subject ? "error-subject" : undefined}
-                            className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.subject ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
-                              }`}
-                            placeholder="Tipo de caso o consulta"
-                            value={form.subject}
-                            onChange={setField("subject")}
-                          />
-                          {errors.subject && (
-                            <p id="error-subject" className="text-red-400 text-sm mt-1">{errors.subject}</p>
-                          )}
+                          <select
+                            className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-white"
+                            id="contact-subject"
+                          >
+                            <option value="">
+                              {(services?.categories?.length ?? 0) > 0 ? "Seleccione un servicio" : "Seleccione un área"}
+                            </option>
+                            {(services?.categories ?? []).map((c: any) => (
+                              <option key={c?.id ?? c?.title}>{c?.title}</option>
+                            ))}
+                            <option>Otro</option>
+                          </select>
                         </div>
 
+                        {/* Mensaje */}
                         <div>
-                          <label htmlFor="field-message" className="block text-sm font-medium text-gray-300 mb-2">
-                            Describe tu caso
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            {content?.contact?.formFields?.message ?? "Mensaje"}
                           </label>
                           <textarea
-                            id="field-message"
-                            rows={4}
-                            aria-invalid={!!errors.message}
-                            aria-describedby={errors.message ? "error-message" : undefined}
-                            className={`w-full px-3 py-2 bg-gray-700 border rounded-md text-white focus:outline-none focus:ring-2 ${errors.message ? "border-red-500 focus:ring-red-500" : "border-gray-600 focus:ring-white"
-                              }`}
-                            placeholder="Describe brevemente tu situación legal..."
-                            value={form.message}
-                            onChange={setField("message")}
-                          />
-                          {errors.message && (
-                            <p id="error-message" className="text-red-400 text-sm mt-1">{errors.message}</p>
-                          )}
+                            rows={5}
+                            className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-white"
+                            placeholder={content?.contact?.formFields?.message ?? "Describe brevemente tu caso…"}
+                            id="contact-message"
+                          ></textarea>
                         </div>
 
+                        {/* Privacidad */}
                         <div className="flex items-start">
-                          <input
-                            id="field-privacy"
-                            type="checkbox"
-                            aria-invalid={!!errors.privacy}
-                            className={`mt-1 mr-3 ${errors.privacy ? "outline outline-1 outline-red-500 rounded" : ""
-                              }`}
-                            checked={form.privacy}
-                            onChange={setPrivacy}
-                          />
-                          <label htmlFor="field-privacy" className="text-sm text-gray-300">
-                            Acepto el tratamiento de mis datos personales conforme a la política de privacidad
+                          <input type="checkbox" className="mt-1 mr-3" id="contact-privacy" />
+                          <label htmlFor="contact-privacy" className="text-sm text-gray-300">
+                            {content?.contact?.formFields?.privacy ?? "Acepto la política de privacidad"}
                           </label>
                         </div>
-                        {errors.privacy && (
-                          <p className="text-red-400 text-sm -mt-2">{errors.privacy}</p>
+
+                        {/* Botón de envío */}
+                        {!isEditing ? (
+                          <Button
+                            className="w-full bg-white text-black hover:bg-gray-200 py-3 text-lg font-semibold"
+                            onClick={() => handleFormSubmitToWhatsApp()}
+                          >
+                            Enviar consulta
+                          </Button>
+                        ) : (
+                          <Button
+                            className="w-full bg-white text-black hover:bg-gray-200 py-3 text-lg font-semibold"
+                            disabled
+                          >
+                            Enviar consulta
+                          </Button>
                         )}
 
-                        <Button
-                          className="w-full bg-white text-black hover:bg-gray-200"
-                          onClick={handleFormSubmitToWhatsApp}
-                        >
-                          Enviar consulta
-                        </Button>
-
-                        {errors.whatsapp && (
-                          <p className="text-red-400 text-sm mt-2">{errors.whatsapp}</p>
+                        {/* Errores (si existen) */}
+                        {Object.keys(errors ?? {}).length > 0 && (
+                          <div className="mt-3 text-sm text-red-400 space-y-1">
+                            {errors.name && <div>• Nombre: {errors.name}</div>}
+                            {errors.email && <div>• Email: {errors.email}</div>}
+                            {errors.phone && <div>• Teléfono: {errors.phone}</div>}
+                            {errors.subject && <div>• Asunto: {errors.subject}</div>}
+                            {errors.message && <div>• Mensaje: {errors.message}</div>}
+                            {errors.privacy && <div>• {errors.privacy}</div>}
+                            {errors.whatsapp && <div>• {errors.whatsapp}</div>}
+                          </div>
                         )}
                       </CardContent>
                     </Card>
@@ -1220,9 +1260,8 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate, onContactE
             transformIn={editModal.transformIn}
             transformOut={editModal.transformOut}
             imageValueToUrl={toImgUrl}
-            // NUEVO para imágenes dentro de listas:
-            //onUploadImage={uploadImage}
-            imageMode="id"   // o "url" si quieres guardar URL absoluta
+            imageMode="id"                 // guarda solo el id en BD
+            onUploadImage={uploadImageFromBlueprint}   // 👈 clave
           />
         </div>
       </ProtectedPage>

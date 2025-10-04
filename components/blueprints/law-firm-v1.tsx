@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { EditModal } from "@/components/ui/edit-modal"
-import type { Site } from "@/lib/simulate-db"
 import type { ListField } from "@/components/ui/edit-modal"
 import { ProtectedPage } from "../protected-page"
 
@@ -170,11 +169,6 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate, onContact
     if (!onUpdate) return
     setIsSaving(true)
     try {
-      const valueToSave =
-        editModal.type === "list" && editModal.transformOut
-          ? editModal.transformOut(newValue)
-          : newValue
-
       const updates: LawFirmData = structuredClone(data ?? { blueprint: "law-firm-v1", content: {} })
       const path = editModal.field.split(".")
       let curr: any = updates
@@ -184,9 +178,11 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate, onContact
         if (curr[key] == null || typeof curr[key] !== "object") curr[key] = {}
         curr = curr[key]
       }
-      curr[path[path.length - 1]] = valueToSave
 
-      onUpdate(updates) // ← sólo data normalizada del backend
+      // 👇 importante: no volver a transformar
+      curr[path[path.length - 1]] = newValue
+
+      onUpdate(updates)
       setEditModal({ isOpen: false, type: "", field: "", value: "", title: "" })
     } finally {
       setIsSaving(false)
@@ -194,8 +190,34 @@ export function LawFirmV1Template({ site, isEditing = false, onUpdate, onContact
   }
 
   // Lee la base desde env y quita slashes finales
-  const IMG_BASE =
-    (process.env.NEXT_PUBLIC_SERVER_IMAGES_URL || "").replace(/\/+$/, "");
+  // Quita slashes finales
+  const IMG_BASE = (process.env.NEXT_PUBLIC_SERVER_IMAGES_URL || "").replace(/\/+$/, "");
+
+  // Sube a tu API y devuelve { id, url? }
+  const uploadImageFromBlueprint = async (file: File): Promise<{ id: string; url?: string }> => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("convert_webp", "true");
+
+    const res = await fetch(`${IMG_BASE}/upload-image/`, {
+      method: "POST",
+      body: form,
+      // Si tu API usa cookie de sesión:
+      //credentials: "include",
+      // Si usa Bearer token, descomenta:
+      // headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`Upload failed (${res.status}): ${text || "sin detalle"}`);
+    }
+
+    const json = await res.json().catch(() => ({}));
+    if (!json?.id) throw new Error("La API no devolvió 'id'");
+
+    return { id: json.id, url: `${IMG_BASE}/${json.id}` };
+  };
 
   // Si recibimos un id => compone la URL; si ya es URL absoluta, la deja igual (retrocompat)
   const toImgUrl = (value?: string) => {
@@ -424,6 +446,14 @@ He leído y acepto la política de privacidad: ${form.privacy ? "Sí" : "No"}`
   const PageShell = ({ children }: { children: React.ReactNode }) =>
     isEditing ? <ProtectedPage>{children}</ProtectedPage> : <>{children}</>
 
+
+  // Fuerza protocolo para links externos
+  const toExternalUrl = (u?: string) => {
+    if (!u) return "#"
+    const s = u.trim()
+    if (/^https?:\/\//i.test(s)) return s
+    return `https://${s.replace(/^\/+/, "")}`
+  }
 
   return (
     <PageShell>
@@ -1064,7 +1094,14 @@ He leído y acepto la política de privacidad: ${form.privacy ? "Sí" : "No"}`
                           <p className="text-gray-400 mb-2">{item.type} • {item.publication}</p>
                           <p className="text-gray-500 text-sm mb-4">{item.date}</p>
                           {item.url && (
-                            <a className="text-white underline" href={item.url} target="_blank" rel="noreferrer">Ver más</a>
+                            <a
+                              className="text-white underline"
+                              href={toExternalUrl(item.url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Ver más
+                            </a>
                           )}
                         </CardContent>
                       </Card>
@@ -1558,13 +1595,13 @@ He leído y acepto la política de privacidad: ${form.privacy ? "Sí" : "No"}`
             type={editModal.type as any}
             value={editModal.value}
             title={editModal.title}
-            // isSaving={isSaving}              // ❌ quítalo o tipa el modal para aceptarlo
             listSchema={editModal.listSchema}
             transformIn={editModal.transformIn}
             transformOut={editModal.transformOut}
-            objectSchema={editModal.objectSchema}  // 👈 NUEVO
+            objectSchema={editModal.objectSchema}
             imageMode="id"
             imageValueToUrl={toImgUrl}
+            onUploadImage={uploadImageFromBlueprint}   // 👈 ¡ESTO FALTABA!
           />
         </div>
       </ProtectedPage>

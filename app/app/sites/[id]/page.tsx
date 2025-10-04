@@ -199,7 +199,7 @@ function SiteOverviewContent() {
 
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold truncate">{pageName}</h1>
-              <p className="text-sm text-muted-foreground truncate">midominio.com/{nickname}</p>
+              <p className="text-sm text-muted-foreground truncate">https://pages-ruby-pi.vercel.app/{nickname}</p>
             </div>
 
             <Badge variant={status === "published" ? "default" : "secondary"} className="flex-shrink-0">
@@ -305,7 +305,7 @@ function SiteOverviewContent() {
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">URL</label>
-                    <p className="text-sm">midominio.com/{nickname}</p>
+                    <p className="text-sm">https://pages-ruby-pi.vercel.app/{nickname}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Plantilla</label>

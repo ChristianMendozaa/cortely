@@ -1,7 +1,7 @@
 // EditModal.tsx
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useMemo } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -88,6 +88,8 @@ export function EditModal({
   const [preview, setPreview] = useState<string | null>(null)
   const [isValidUrl, setIsValidUrl] = useState(true)
   const [fileMap, setFileMap] = useState<Record<string, { file: File; preview: string }>>({})
+  const [progress, setProgress] = useState<number | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
 
   useEffect(() => {
     setEditValue(getDefaultValue())
@@ -95,7 +97,61 @@ export function EditModal({
     setIsValidUrl(true)
     setFile(null)
     setFilePreview(null)
+    setProgress(null)
+    setUploadError(null)
   }, [value, isOpen, type])
+
+  // Base del backend de imágenes
+  const IMG_BASE = useMemo(
+    () => (process.env.NEXT_PUBLIC_SERVER_IMAGES_URL || "").replace(/\/+$/, ""),
+    []
+  )
+
+  // Subir imagen: devuelve { id, url }
+  const uploadImage = (picked: File): Promise<{ id: string; url: string }> => {
+    setProgress(null)
+    setUploadError(null)
+
+    const url = `${IMG_BASE}/upload-image/`
+    const form = new FormData()
+    form.append("file", picked)
+    form.append("convert_webp", "true")
+
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open("POST", url, true)
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100)
+          setProgress(pct)
+        }
+      }
+
+      xhr.onreadystatechange = () => {
+        if (xhr.readyState === 4) {
+          try {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              const json = JSON.parse(xhr.responseText)
+              if (json?.id) {
+                resolve({ id: json.id, url: `${IMG_BASE}/${json.id}` })
+              } else {
+                reject(new Error("Respuesta sin id del servidor de imágenes"))
+              }
+            } else {
+              reject(new Error(`Error ${xhr.status}: ${xhr.responseText || "upload-image falló"}`))
+            }
+          } catch (err) {
+            reject(err as Error)
+          }
+        }
+      }
+
+      xhr.onerror = () => reject(new Error("Error de red al subir imagen"))
+      xhr.withCredentials = false
+      xhr.send(form)
+    })
+  }
 
   // ------- helpers media -------
   const validateUrl = (url: string) => {
@@ -170,15 +226,18 @@ export function EditModal({
 
     if (type === "image") {
       if (!file) { onSave(editValue); onClose(); return }
-      if (!onUploadImage) { console.error("Falta onUploadImage"); return }
       try {
         setIsUploading(true)
-        const res = await onUploadImage(file)
+        const doUpload = onUploadImage ?? uploadImage
+        const res = await doUpload(file)
         const output = imageMode === "url" ? (res.url ?? "") : res.id
         onSave(output)
         onClose()
+      } catch (e: any) {
+        setUploadError(e?.message || "No se pudo subir la imagen")
       } finally {
         setIsUploading(false)
+        setProgress(null)
       }
       return
     }
@@ -187,16 +246,17 @@ export function EditModal({
       let outputItems = Array.isArray(editValue) ? [...editValue] : []
 
       const hasImageFields = (listSchema?.fields || []).some(f => f.type === "image")
-      if (hasImageFields && onUploadImage) {
+      if (hasImageFields) {
         setIsUploading(true)
         try {
+          const doUpload = onUploadImage ?? uploadImage
           for (let i = 0; i < outputItems.length; i++) {
             for (const f of (listSchema?.fields || [])) {
               if (f.type !== "image") continue
               const k = `${i}:${f.key}`
               const entry = fileMap[k]
               if (entry?.file) {
-                const res = await onUploadImage(entry.file)
+                const res = await doUpload(entry.file)
                 outputItems[i] = {
                   ...outputItems[i],
                   [f.key]: imageMode === "url" ? (res.url ?? "") : res.id
@@ -204,8 +264,11 @@ export function EditModal({
               }
             }
           }
+        } catch (e: any) {
+          setUploadError(e?.message || "No se pudo subir una de las imágenes")
         } finally {
           setIsUploading(false)
+          setProgress(null)
         }
       }
 
@@ -219,26 +282,29 @@ export function EditModal({
       let outputObj = { ...(editValue || {}) }
 
       const hasImageFields = (objectSchema?.fields || []).some(f => f.type === "image")
-      if (hasImageFields && onUploadImage) {
+      if (hasImageFields) {
         setIsUploading(true)
         try {
+          const doUpload = onUploadImage ?? uploadImage
           for (const f of (objectSchema?.fields || [])) {
             if (f.type !== "image") continue
             const k = `obj:${f.key}`
             const entry = fileMap[k]
             if (entry?.file) {
-              const res = await onUploadImage(entry.file)
+              const res = await doUpload(entry.file)
               outputObj = {
                 ...outputObj,
                 [f.key]: imageMode === "url" ? (res.url ?? "") : res.id
               }
             }
           }
+        } catch (e: any) {
+          setUploadError(e?.message || "No se pudo subir una de las imágenes")
         } finally {
           setIsUploading(false)
+          setProgress(null)
         }
       }
-
       onSave(outputObj)
       onClose()
       return
@@ -249,7 +315,7 @@ export function EditModal({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -303,6 +369,14 @@ export function EditModal({
                       alt="Preview"
                       className="max-w-full h-40 object-cover"
                     />
+                    {isUploading && (
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Subiendo… {progress !== null ? `${progress}%` : ""}
+                      </p>
+                    )}
+                    {uploadError && (
+                      <p className="text-xs text-red-500 mt-1">{uploadError}</p>
+                    )}
                   </div>
                 </div>
               )}
@@ -633,7 +707,7 @@ export function EditModal({
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isUploading}>Cancelar</Button>
           <Button onClick={handleSave} disabled={isUploading || (type === "image" && !file && !value)}>
-            {isUploading ? "Subiendo..." : "Guardar"}
+            {isUploading ? (progress !== null ? `Subiendo… ${progress}%` : "Subiendo…") : "Guardar"}
           </Button>
         </DialogFooter>
       </DialogContent>
