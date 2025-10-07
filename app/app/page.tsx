@@ -52,6 +52,50 @@ export default function DashboardPage() {
     </AuthGuard>
   )
 }
+function ProfessionalPhotoReminder() {
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const dismissed = localStorage.getItem("pf_photo_reminder_dismissed")
+    if (!dismissed) setVisible(true)
+  }, [])
+
+  if (!visible) return null
+
+  return (
+    <Alert className="mb-6">
+      <AlertCircle className="h-4 w-4" />
+      <AlertDescription className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <span>
+          <strong>Recomendación previa:</strong> antes de crear tu página, ten lista una
+          <strong> foto profesional</strong> (de buena calidad y fondo limpio) para subirla.
+        </span>
+        <div className="flex gap-2 shrink-0">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              // Puedes llevar al usuario a una guía de ejemplo si tienes una
+              // router.push('/guia-foto')  // opcional
+            }}
+          >
+            Ver consejos
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              localStorage.setItem("pf_photo_reminder_dismissed", "1")
+              setVisible(false)
+            }}
+          >
+            Entendido
+          </Button>
+        </div>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
 
 function DashboardContent() {
   const router = useRouter()
@@ -202,6 +246,7 @@ function DashboardContent() {
       )}
 
       <div className="container mx-auto px-4 py-8">
+        <ProfessionalPhotoReminder />
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
           <div>
@@ -255,14 +300,14 @@ function DashboardContent() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {sites.map((site) => {
               const siteAnalytics = site.meta || { views: 0, contactClicks: 0 }
-              
+
               return (
                 <Card key={site.id} className="group hover:shadow-lg transition-shadow">
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
                         <CardTitle className="text-lg truncate">{site.data.name}</CardTitle>
-                        <CardDescription className="truncate">https://pages-ruby-pi.vercel.app/{site.nickname}</CardDescription>
+                        <CardDescription className="truncate">https://createndencia.app/{site.nickname}</CardDescription>
                       </div>
 
                       <div className="flex items-center gap-2">

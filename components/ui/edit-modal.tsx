@@ -1,7 +1,7 @@
 // EditModal.tsx
 "use client"
+import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 
-import { useState, useEffect, useCallback, useMemo } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -100,6 +100,44 @@ export function EditModal({
     setProgress(null)
     setUploadError(null)
   }, [value, isOpen, type])
+  // Manejo del botón "Atrás" del teléfono para cerrar el modal
+  const pushedRef = useRef(false)
+  const ignoreNextPopRef = useRef(false)
+
+  // Cerrar el modal si el usuario presiona "atrás"
+  useEffect(() => {
+    const onPop = () => {
+      // Si este pop viene de nuestro propio history.back() al cerrar manualmente, lo ignoramos
+      if (ignoreNextPopRef.current) {
+        ignoreNextPopRef.current = false
+        return
+      }
+      // Si el modal está abierto y tenemos una entrada en el historial, cerrar el modal
+      if (pushedRef.current && isOpen) {
+        pushedRef.current = false
+        onClose()
+      }
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [isOpen, onClose])
+
+  // Empujar/quitar entrada de historial al abrir/cerrar el modal
+  useEffect(() => {
+    if (isOpen && !pushedRef.current) {
+      try {
+        history.pushState({ modal: "edit" }, "", window.location.href)
+        pushedRef.current = true
+      } catch { }
+    } else if (!isOpen && pushedRef.current) {
+      // Al cerrar manualmente el modal, limpiamos la entrada con un back "controlado"
+      ignoreNextPopRef.current = true
+      try {
+        history.back()
+      } catch { }
+      pushedRef.current = false
+    }
+  }, [isOpen])
 
   // Base del backend de imágenes
   const IMG_BASE = useMemo(
@@ -541,7 +579,13 @@ export function EditModal({
                               }}
                             >
                               <UploadCloud className="w-5 h-5 mx-auto mb-1" />
-                              <p className="text-xs text-muted-foreground">Arrastra una imagen o haz clic para seleccionar</p>
+                              <p className="text-sm text-muted-foreground">
+                                <span className="hidden sm:inline">Arrastra y suelta una imagen aquí o haz clic para seleccionar</span>
+                                <span className="sm:hidden">
+                                  Arrastre no disponible en algunos móviles. <strong>Haga clic aquí para subir su foto.</strong>
+                                </span>
+                              </p>
+
                               <input
                                 id={`edit-list-image-${index}-${f.key}`}
                                 type="file"
@@ -675,7 +719,13 @@ export function EditModal({
                         }}
                       >
                         <UploadCloud className="w-5 h-5 mx-auto mb-1" />
-                        <p className="text-xs text-muted-foreground">Arrastra una imagen o haz clic para seleccionar</p>
+                        <p className="text-sm text-muted-foreground">
+                          <span className="hidden sm:inline">Arrastra y suelta una imagen aquí o haz clic para seleccionar</span>
+                          <span className="sm:hidden">
+                            Arrastre no disponible en algunos móviles. <strong>Haga clic aquí para subir su foto.</strong>
+                          </span>
+                        </p>
+
                         <input
                           id={`edit-obj-image-${f.key}`}
                           type="file"

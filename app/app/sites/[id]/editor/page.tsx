@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback, useMemo, useRef } from "react"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -142,6 +143,54 @@ function TemplateRenderer({
       return <MeiHoffV1Template site={site as any} isEditing={isEditing} onUpdate={onUpdate} />
   }
 }
+function SaveStateBadge({ state }: { state: "idle" | "dirty" | "saving" | "saved" | "error" }) {
+  let label = "Guardado"
+  if (state === "saving") label = "Guardando…"
+  else if (state === "dirty") label = "Cambios sin guardar"
+  else if (state === "error") label = "Error al guardar"
+
+  return (
+    <span
+      className={[
+        "hidden sm:inline text-xs rounded-full px-2 py-1 border",
+        state === "saving" ? "border-primary text-primary" :
+          state === "dirty" ? "border-destructive text-destructive" :
+            state === "error" ? "border-destructive text-destructive" :
+              "border-muted-foreground/30 text-muted-foreground"
+      ].join(" ")}
+      aria-live="polite"
+    >
+      {label}
+    </span>
+  )
+}
+
+function UnsavedBar({ onSave, saving }: { onSave: () => void; saving: boolean }) {
+  return (
+    <div className="bg-amber-50 border-t border-b border-amber-200 text-amber-900">
+      <div className="container mx-auto px-4 py-2 flex items-center justify-between gap-3">
+        <span className="text-sm font-medium">Tienes cambios sin guardar.</span>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={onSave} disabled={saving}>
+            {saving ? "Guardando…" : "Guardar ahora"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Tooltip simple sin dependencias (aparece al hover) */
+function HelpBubble({ children, side = "left" }: { children: React.ReactNode; side?: "left" | "right" }) {
+  return (
+    <div className={[
+      "pointer-events-none absolute top-full mt-2 w-64 rounded-md border bg-popover text-popover-foreground shadow-md p-2 text-xs opacity-0 group-hover:opacity-100 transition-opacity",
+      side === "right" ? "right-0" : "left-0"
+    ].join(" ")}>
+      {children}
+    </div>
+  )
+}
 
 export default function EditorPage() {
   return (
@@ -168,6 +217,11 @@ function EditorContent() {
   const [error, setError] = useState("")
   const [successMessage, setSuccessMessage] = useState("")
 
+  // Estados de guardado para UI
+  type SaveState = "idle" | "dirty" | "saving" | "saved" | "error"
+  const [saveState, setSaveState] = useState<SaveState>("idle")
+  const autoSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
   // Cargar draft real por pageId
   useEffect(() => {
     if (!user || !pageId) return
@@ -181,6 +235,8 @@ function EditorContent() {
           const site = pageDraftToSite(resp, user.uid)
           if (cancelled) return
           setCurrentSite(site)
+          setHasUnsavedChanges(false)
+          setSaveState("saved")
         } catch (e) {
           console.error(e)
           setError("No se pudo cargar el borrador de la página")
@@ -193,33 +249,92 @@ function EditorContent() {
     return () => { cancelled = true }
   }, [user, pageId, router])
 
-  const handleSiteUpdate = (updates: Partial<Site["data"]>) => {
-    if (!currentSite) return
-    setCurrentSite({ ...currentSite, data: updates })
-    setHasUnsavedChanges(true)
-    setError("")
-    setSuccessMessage("")
-  }
-
-  const handleSave = async () => {
-    if (!currentSite || !hasUnsavedChanges) return
-    setIsSaving(true)
-    setError("")
+  // Advertir al cerrar pestaña/recargar si hay cambios sin guardar
+  useEffect(() => {
+    // Empuja una entrada "sentinela" para poder capturar el primer back
     try {
-      await putDraft(currentSite.id, currentSite.data)
+      history.pushState({ editorGuard: true }, "", window.location.href)
+    } catch { }
+
+    const onPopState = () => {
+      // Si hay cambios o se está guardando, pide confirmación
+      if (hasUnsavedChanges || saveState === "saving" || saveState === "dirty") {
+        const ok = window.confirm("Tienes cambios sin guardar. ¿Seguro que quieres salir del editor?")
+        if (!ok) {
+          // Cancelamos la navegación "rehaciendo" la entrada
+          try {
+            history.pushState({ editorGuard: true }, "", window.location.href)
+          } catch { }
+          return
+        }
+      }
+      // Si confirma, dejamos que el navegador vuelva atrás normalmente
+    }
+
+    window.addEventListener("popstate", onPopState)
+    return () => window.removeEventListener("popstate", onPopState)
+  }, [hasUnsavedChanges, saveState])
+
+  // Helper de guardado (manual y automático)
+  const saveDraft = async (dataToSave: Site["data"]) => {
+    try {
+      setIsSaving(true)
+      setSaveState("saving")
+      await putDraft(currentSite!.id, dataToSave)
       setHasUnsavedChanges(false)
+      setSaveState("saved")
       setSuccessMessage("Cambios guardados como borrador")
-      setTimeout(() => setSuccessMessage(""), 3000)
+      setTimeout(() => setSuccessMessage(""), 2500)
     } catch (e) {
       console.error(e)
       setError("Error al guardar los cambios")
+      setSaveState("error")
+      throw e
     } finally {
       setIsSaving(false)
     }
   }
 
+  const scheduleAutoSave = (dataToSave: Site["data"]) => {
+    if (autoSaveRef.current) clearTimeout(autoSaveRef.current)
+    autoSaveRef.current = setTimeout(() => {
+      saveDraft(dataToSave).catch(() => {/* error ya manejado */ })
+    }, 1500) // debounce 1.5s
+  }
+
+  // Handler de actualizaciones desde la plantilla (ediciones en vivo)
+  const handleSiteUpdate = (updates: Partial<Site["data"]>) => {
+    if (!currentSite) return
+    // merge seguro
+    const merged = { ...currentSite.data, ...updates }
+    setCurrentSite({ ...currentSite, data: merged })
+    setHasUnsavedChanges(true)
+    setSaveState("dirty")
+    setError("")
+    setSuccessMessage("")
+    scheduleAutoSave(merged)
+  }
+
+  // Guardado manual (por botón)
+  const handleSave = async () => {
+    if (!currentSite || (!hasUnsavedChanges && saveState !== "error" && saveState !== "dirty")) return
+    if (autoSaveRef.current) {
+      clearTimeout(autoSaveRef.current)
+      autoSaveRef.current = null
+    }
+    await saveDraft(currentSite.data)
+  }
+
   const handlePublish = async () => {
     if (!currentSite) return
+
+    // Bloqueo: no publicar con cambios sin guardar
+    if (hasUnsavedChanges || saveState === "dirty" || saveState === "saving") {
+      setError("Primero guarda los cambios antes de publicar.")
+      return
+    }
+
+    // // Si quieres reactivar reglas de trial/suscripción:
     // if (!canPublishSite) {
     //   setError(getTrialLimitMessage("publish"))
     //   return
@@ -236,9 +351,6 @@ function EditorContent() {
     setIsLoading(true)
     setError("")
     try {
-      if (hasUnsavedChanges) {
-        await putDraft(currentSite.id, currentSite.data)
-      }
       const pub = await publishPage(currentSite.id)
       setCurrentSite({
         ...currentSite,
@@ -247,7 +359,8 @@ function EditorContent() {
         template: pub.templateId,
       })
       setHasUnsavedChanges(false)
-      setSuccessMessage(`¡Sitio publicado! Tu página está online en https://pages-ruby-pi.vercel.app/${pub.nickname}`)
+      setSaveState("saved")
+      setSuccessMessage(`¡Sitio publicado! Tu página está online en https://createndencia.app/${pub.nickname}`)
       setTimeout(() => setSuccessMessage(""), 5000)
     } catch (e) {
       console.error(e)
@@ -260,6 +373,15 @@ function EditorContent() {
   const handlePreview = () => {
     if (!currentSite) return
     window.open(`/${currentSite.nickname}`, "_blank")
+  }
+
+  // Confirmación al volver al dashboard si hay cambios
+  const handleBackToDashboard = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (hasUnsavedChanges || saveState === "saving" || saveState === "dirty") {
+      e.preventDefault()
+      const ok = window.confirm("Tienes cambios sin guardar. ¿Seguro que quieres salir del editor?")
+      if (ok) router.push("/app")
+    }
   }
 
   if (!currentSite || isLoading) {
@@ -280,17 +402,20 @@ function EditorContent() {
           <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
             <Link
               href="/app"
+              onClick={handleBackToDashboard}
               className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
             >
               <ArrowLeftIcon />
+              <span className="md:hidden">Atrás</span>
               <span className="hidden md:inline">Volver al dashboard</span>
             </Link>
+
 
             <Separator orientation="vertical" className="h-6 hidden sm:block" />
 
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold truncate">{currentSite.data.name}</h1>
-              <p className="text-sm text-muted-foreground truncate">https://pages-ruby-pi.vercel.app/{currentSite.nickname}</p>
+              <p className="text-sm text-muted-foreground truncate">https://createndencia.app/{currentSite.nickname}</p>
             </div>
 
             <Badge variant={currentSite.status === "published" ? "default" : "secondary"} className="flex-shrink-0">
@@ -299,49 +424,52 @@ function EditorContent() {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-            {/* Preview Mode Toggle */}
-            {/* <div className="hidden lg:flex items-center gap-1 bg-muted rounded-lg p-1">
-              <Button
-                variant={previewMode === "mobile" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setPreviewMode("mobile")}
-                className="h-8 px-3"
-              >
-                <SmartphoneIcon />
-              </Button>
-              <Button
-                variant={previewMode === "desktop" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setPreviewMode("desktop")}
-                className="h-8 px-3"
-              >
-                <MonitorIcon />
-              </Button>
-            </div> */}
+            {/* Estado de guardado */}
+            <SaveStateBadge state={saveState} />
 
             <Separator orientation="vertical" className="h-6 hidden sm:block" />
 
-            {/* Actions */}
-            {/* <Button variant="outline" size="sm" onClick={handlePreview}>
-              <EyeIcon />
-              <span className="hidden lg:inline ml-2">Previsualizar</span>
-            </Button> */}
+            {/* Botón Guardar + tooltip */}
+            <div className="relative group">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSave}
+                disabled={(saveState !== "dirty" && saveState !== "error") || isSaving}
+              >
+                <SaveIcon />
+                <span className="hidden sm:inline ml-2">
+                  {isSaving ? "Guardando..." : "Guardar"}
+                </span>
+              </Button>
+              <HelpBubble>
+                <strong>Guardar</strong> almacena tus cambios como <em>borrador</em>.
+                Tu sitio aún <u>no</u> es visible para tus visitantes.
+              </HelpBubble>
+            </div>
 
-            <Button variant="outline" size="sm" onClick={handleSave} disabled={!hasUnsavedChanges || isSaving}>
-              <SaveIcon />
-              <span className="hidden sm:inline ml-2">{isSaving ? "Guardando..." : "Guardar"}</span>
-            </Button>
-
-            <Button size="sm" onClick={handlePublish} disabled={isLoading || !canPublishSite}>
-              <GlobeIcon />
-              <span className="hidden sm:inline ml-2">{isLoading ? "Publicando..." : "Publicar"}</span>
-            </Button>
-
-            {/* <div className="hidden sm:block">
-              <ThemeToggle />
-            </div> */}
+            {/* Botón Publicar + tooltip */}
+            <div className="relative group">
+              <Button
+                size="sm"
+                onClick={handlePublish}
+                disabled={isLoading || !canPublishSite || hasUnsavedChanges || saveState === "dirty" || saveState === "saving"}
+              >
+                <GlobeIcon />
+                <span className="hidden sm:inline ml-2">{isLoading ? "Publicando..." : "Publicar"}</span>
+              </Button>
+              <HelpBubble side="right">
+                <strong>Publicar</strong> hace visibles los cambios a todos.
+                Si ves este botón deshabilitado, <em>primero guarda</em> los cambios.
+              </HelpBubble>
+            </div>
           </div>
         </div>
+
+        {/* Barra de "cambios sin guardar" */}
+        {(hasUnsavedChanges || saveState === "dirty") && (
+          <UnsavedBar onSave={handleSave} saving={isSaving} />
+        )}
       </header>
 
       {/* Trial Banner */}
@@ -395,7 +523,7 @@ function EditorContent() {
       {/* Editor Content */}
       <div className="container mx-auto px-4 py-6">
         <div className="flex gap-6">
-          {/* Instructions Sidebar */}
+          {/* Sidebar de instrucciones */}
           <div className="hidden lg:block w-80 flex-shrink-0">
             <Card className="sticky top-24">
               <CardHeader>
@@ -430,21 +558,28 @@ function EditorContent() {
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span>Cambios sin guardar:</span>
-                      <Badge variant={hasUnsavedChanges ? "destructive" : "secondary"}>
-                        {hasUnsavedChanges ? "Sí" : "No"}
+                      <span>Guardado:</span>
+                      <Badge variant={
+                        saveState === "saving" ? "default"
+                          : saveState === "dirty" ? "destructive"
+                            : saveState === "error" ? "destructive"
+                              : "secondary"
+                      }>
+                        {saveState === "saving" ? "Guardando…" :
+                          saveState === "dirty" ? "Cambios sin guardar" :
+                            saveState === "error" ? "Error" : "Guardado"}
                       </Badge>
                     </div>
                     {isInTrial && (
                       <div className="flex items-center justify-between text-sm">
                         <span>Trial:</span>
-                        <Badge variant="secondary">{trialDaysLeft} días restantes</Badge>
+                        <Badge variant="secondary">{getRemainingTrialDays()} días restantes</Badge>
                       </div>
                     )}
                   </div>
                 </div>
 
-                {isInTrial && !canPublishSite && (
+                {!canPublishSite && isInTrial && (
                   <>
                     <Separator />
                     <Alert>
@@ -466,7 +601,7 @@ function EditorContent() {
                         onClick={() => window.open(`/${currentSite.nickname}`, "_blank")}
                       >
                         <ExternalLinkIcon />
-                        <span className="ml-2">https://pages-ruby-pi.vercel.app/{currentSite.nickname}</span>
+                        <span className="ml-2">https://createndencia.app/{currentSite.nickname}</span>
                       </Button>
                     </div>
                   </>
@@ -477,10 +612,7 @@ function EditorContent() {
 
           {/* Preview Area */}
           <div className="flex-1">
-            <div
-              className={`mx-auto bg-white rounded-lg shadow-lg overflow-hidden ${previewMode === "mobile" ? "max-w-sm" : "max-w-none"
-                }`}
-            >
+            <div className={`mx-auto bg-white rounded-lg shadow-lg overflow-hidden ${previewMode === "mobile" ? "max-w-sm" : "max-w-none"}`}>
               <TemplateRenderer site={currentSite} isEditing={true} onUpdate={handleSiteUpdate} />
             </div>
           </div>
