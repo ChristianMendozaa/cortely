@@ -7,6 +7,7 @@ const nextConfig = {
   async rewrites() {
     const AUTH = process.env.NEXT_PUBLIC_BACKEND_AUTH_URL;
     const PAGES = process.env.NEXT_PUBLIC_BACKEND_URL;
+    const CHATBOT = process.env.NEXT_PUBLIC_BACKEND_CHATBOT_URL;
 
     return [
       // ----- AUTH service -----
@@ -23,6 +24,17 @@ const nextConfig = {
       { source: "/api/pages/:path*",        destination: `${PAGES}/:path*` },
       { source: "/api/nicknames/:path*",    destination: `${PAGES}/public/nicknames/:path*` },
       { source: "/api/events/:path*",       destination: `${PAGES}/events/:path*` },
+
+      // ----- CHATBOT service -----
+      {
+        source: "/api/chatbot/activate",
+        destination: `${CHATBOT}/chatbot/activate`,
+      },
+      {
+        source: "/api/chatbot/deactivate",
+        destination: `${CHATBOT}/chatbot/deactivate`,
+      },
+
     ];
   },
 

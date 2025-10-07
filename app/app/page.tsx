@@ -44,6 +44,10 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { TrialBanner } from "@/components/trial-banner"
 import { useTrialLimits } from "@/lib/utils/trial-limits"
 import { usePagesDashboard } from "@/hooks/use-pages-dashboard"
+import { Input } from "@/components/ui/input"
+import { UploadCloud, FileText } from "lucide-react"
+import { activateChatbot, deactivateChatbot } from "@/lib/chatbot/api"
+import { Loader2, CheckCircle2 } from "lucide-react"
 
 export default function DashboardPage() {
   return (
@@ -111,6 +115,16 @@ function DashboardContent() {
     site: null,
   })
 
+  const [chatbotDialog, setChatbotDialog] = useState<{ isOpen: boolean; site: any | null }>({
+    isOpen: false,
+    site: null,
+  })
+  const [selectedPdf, setSelectedPdf] = useState<File | null>(null)
+  const [isProcessingChatbot, setIsProcessingChatbot] = useState(false)
+  const [processingLabel, setProcessingLabel] = useState<string>("")
+  const [chatbotError, setChatbotError] = useState<string | null>(null)
+  const [chatbotSuccess, setChatbotSuccess] = useState<string | null>(null)
+
   const [error, setError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -122,6 +136,83 @@ function DashboardContent() {
       setIsLoading(false)
     }
   }, [user, loadSubscription])
+
+  const openChatbotDialog = (site: any) => {
+    setSelectedPdf(null)
+    setChatbotDialog({ isOpen: true, site })
+  }
+
+  // CAMBIAR closeChatbotDialog:
+  const closeChatbotDialog = () => {
+    if (isProcessingChatbot) return
+    setChatbotDialog({ isOpen: false, site: null })
+    setSelectedPdf(null)
+    setProcessingLabel("")
+    setChatbotError(null)
+    setChatbotSuccess(null) // +++ limpiar éxito
+  }
+
+  const onPdfSelect: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.type !== "application/pdf") {
+      setError("Por favor selecciona un archivo PDF.")
+      return
+    }
+    setSelectedPdf(file)
+  }
+
+  // CAMBIAR handleActivateOrAppend (quitar closeChatbotDialog en el try)
+  const handleActivateOrAppend = async () => {
+    if (!selectedPdf) {
+      setChatbotError("Selecciona un PDF antes de continuar.")
+      return
+    }
+    if (!chatbotDialog.site?.nickname) {
+      setChatbotError("No se encontró el nickname del sitio.")
+      return
+    }
+
+    setChatbotError(null)
+    setChatbotSuccess(null) // +++ limpiar éxito previo
+    setProcessingLabel("Subiendo PDF… Esto puede tardar unos segundos.")
+    setIsProcessingChatbot(true)
+    try {
+      await activateChatbot(chatbotDialog.site.nickname, selectedPdf)
+      chatbotDialog.site.chatbotActive = true // UI optimista
+      setChatbotSuccess("✅ El PDF se subió y el chatbot se actualizó correctamente.") // +++ éxito
+      // opcional: mantener el archivo seleccionado o limpiarlo
+      // setSelectedPdf(null)
+    } catch (err: any) {
+      setChatbotError(err?.message || "Ocurrió un problema al procesar el PDF.")
+    } finally {
+      setIsProcessingChatbot(false)
+      setProcessingLabel("")
+    }
+  }
+
+  // CAMBIAR handleDeactivateAndPurge (quitar closeChatbotDialog en el try)
+  const handleDeactivateAndPurge = async () => {
+    if (!chatbotDialog.site?.nickname) {
+      setChatbotError("No se encontró el nickname del sitio.")
+      return
+    }
+
+    setChatbotError(null)
+    setChatbotSuccess(null) // +++ limpiar éxito previo
+    setProcessingLabel("Eliminando información del chatbot…")
+    setIsProcessingChatbot(true)
+    try {
+      await deactivateChatbot(chatbotDialog.site.nickname)
+      chatbotDialog.site.chatbotActive = false // UI optimista
+      setChatbotSuccess("✅ Se eliminó toda la información del chatbot correctamente.") // +++ éxito
+    } catch (err: any) {
+      setChatbotError(err?.message || "No se pudo eliminar la información del chatbot.")
+    } finally {
+      setIsProcessingChatbot(false)
+      setProcessingLabel("")
+    }
+  }
 
   const handleDeleteSite = async (site: any) => {
     try {
@@ -365,6 +456,15 @@ function DashboardContent() {
                                 Analytics
                               </Link>
                             </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                handleDropdownClick("chatbot-config", site.id)
+                                openChatbotDialog(site)
+                              }}
+                            >
+                              <Settings className="w-4 h-4 mr-2" />
+                              Configurar chatbot
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className="text-destructive"
@@ -452,6 +552,132 @@ function DashboardContent() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Chatbot Config Dialog */}
+      <Dialog open={chatbotDialog.isOpen} onOpenChange={(open) => (open ? null : closeChatbotDialog())}>
+        <DialogContent>
+          <DialogHeader>
+            {isProcessingChatbot && (
+              <div className="flex items-center gap-2 p-2 rounded-md bg-muted/40 text-sm" aria-busy="true">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{processingLabel || "Procesando…"}</span>
+              </div>
+            )}
+
+            {chatbotError && (
+              <Alert variant="destructive" className="mt-3">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{chatbotError}</AlertDescription>
+              </Alert>
+            )}
+
+            {chatbotSuccess && (
+              <Alert className="mt-3">
+                <CheckCircle2 className="h-4 w-4" />
+                <AlertDescription>{chatbotSuccess}</AlertDescription>
+              </Alert>
+            )}
+
+            <DialogTitle>Configurar chatbot</DialogTitle>
+            <DialogDescription>
+              {chatbotDialog.site?.chatbotActive
+                ? "Tu chatbot está activo. Puedes agregar más información subiendo un nuevo PDF o eliminar todo el contenido actual del chatbot."
+                : "Sube un PDF con la información que quieres que el chatbot use para responder. Puedes actualizarla cuando quieras subiendo un nuevo documento."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Cuerpo */}
+          <div className="space-y-4">
+            <div className="flex items-start gap-3 p-3 rounded-md border">
+              <FileText className="w-5 h-5 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-medium">Fuente del conocimiento</p>
+                <p className="text-xs text-muted-foreground">
+                  Solo se permite <strong>un archivo PDF</strong> por subida. Mantén el contenido claro y actualizado.
+                </p>
+              </div>
+            </div>
+
+            {/* Input de archivo (visible siempre para facilitar “Agregar más info”) */}
+            <div className="grid gap-2">
+              <label className="text-sm font-medium">Archivo PDF</label>
+              <Input
+                type="file"
+                accept="application/pdf"
+                onChange={onPdfSelect}
+                disabled={isProcessingChatbot}
+              />
+              {selectedPdf && (
+                <p className="text-xs text-muted-foreground">
+                  Seleccionado: <strong>{selectedPdf.name}</strong>
+                </p>
+              )}
+            </div>
+
+            {/* Nota contextual */}
+            {chatbotDialog.site?.chatbotActive ? (
+              <p className="text-xs text-muted-foreground">
+                Actualmente <strong>activo</strong>. Subir un PDF agregará más contenido al conocimiento del chatbot. También
+                puedes eliminar todo el contenido si deseas reiniciarlo.
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                El chatbot está <strong>inactivo</strong>. Subir un PDF preparará su conocimiento para activarlo.
+              </p>
+            )}
+          </div>
+
+          <DialogFooter className="flex items-center justify-between gap-2">
+            <Button variant="outline" onClick={closeChatbotDialog} disabled={isProcessingChatbot}>
+              Cancelar
+            </Button>
+
+            <div className="flex gap-2">
+              {chatbotDialog.site?.chatbotActive ? (
+                <>
+                  <Button onClick={handleActivateOrAppend} disabled={isProcessingChatbot || !selectedPdf}>
+                    {isProcessingChatbot ? (
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Procesando…
+                      </span>
+                    ) : (
+                      <>
+                        <UploadCloud className="w-4 h-4 mr-2" />
+                        Agregar PDF
+                      </>
+                    )}
+                  </Button>
+                  <Button variant="destructive" onClick={handleDeactivateAndPurge} disabled={isProcessingChatbot}>
+                    {isProcessingChatbot ? (
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Procesando…
+                      </span>
+                    ) : (
+                      "Eliminar toda la info"
+                    )}
+                  </Button>
+                </>
+              ) : (
+                <Button onClick={handleActivateOrAppend} disabled={isProcessingChatbot || !selectedPdf}>
+                  {isProcessingChatbot ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Procesando…
+                    </span>
+                  ) : (
+                    <>
+                      <UploadCloud className="w-4 h-4 mr-2" />
+                      Subir PDF y continuar
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <Dialog
