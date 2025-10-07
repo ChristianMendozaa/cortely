@@ -489,7 +489,7 @@ function EditorContent() {
                 className="flex-shrink-0"
                 onClick={() => {
                   const message = `¡Hola! Quiero activar mi plan para ${currentSite.data.name} (${currentSite.nickname}). Mi email es ${user?.email}`
-                  const whatsappUrl = `https://wa.me/+1234567890?text=${encodeURIComponent(message)}`
+                  const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
                   window.open(whatsappUrl, "_blank")
                 }}
               >

@@ -17,7 +17,7 @@ export default function HomePage() {
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
               <Globe className="w-5 h-5 text-primary-foreground" />
             </div>
-            <span className="font-bold text-xl">PáginasFácil</span>
+            <span className="font-bold text-xl">Crea Tendencia</span>
           </div>
 
           <nav className="hidden md:flex items-center gap-6">
@@ -248,7 +248,7 @@ export default function HomePage() {
                   onClick={() => {
                     const message =
                       "¡Hola! Me interesa el plan *A Medida*. ¿Podrían contarme más sobre las opciones disponibles?"
-                    const whatsappUrl = `https://wa.me/+1234567890?text=${encodeURIComponent(message)}`
+                    const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
                     window.open(whatsappUrl, "_blank")
                   }}
                 >
@@ -272,7 +272,7 @@ export default function HomePage() {
       <section id="examples" className="py-20 px-4 bg-muted/30">
         <div className="container mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Páginas reales creadas con PáginasFácil</h2>
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Páginas reales creadas con Crea Tendencia</h2>
             <p className="text-xl text-muted-foreground">Inspírate con estos ejemplos de nuestros usuarios</p>
           </div>
 
@@ -350,7 +350,7 @@ export default function HomePage() {
               className="w-full sm:w-auto bg-transparent"
               onClick={() => {
                 const message = "¡Hola! Me interesa crear mi página web. ¿Podrían ayudarme a elegir el mejor plan?"
-                const whatsappUrl = `https://wa.me/+1234567890?text=${encodeURIComponent(message)}`
+                const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
                 window.open(whatsappUrl, "_blank")
               }}
             >
@@ -369,7 +369,7 @@ export default function HomePage() {
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                   <Globe className="w-5 h-5 text-primary-foreground" />
                 </div>
-                <span className="font-bold text-xl">PáginasFácil</span>
+                <span className="font-bold text-xl">Crea Tendencia</span>
               </div>
               <p className="text-sm text-muted-foreground">
                 La forma más fácil de crear tu presencia online profesional.
@@ -414,8 +414,8 @@ export default function HomePage() {
                   <button
                     className="hover:text-foreground"
                     onClick={() => {
-                      const message = "¡Hola! Necesito ayuda con PáginasFácil"
-                      const whatsappUrl = `https://wa.me/+1234567890?text=${encodeURIComponent(message)}`
+                      const message = "¡Hola! Necesito ayuda con Crea Tendencia"
+                      const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
                       window.open(whatsappUrl, "_blank")
                     }}
                   >
@@ -448,7 +448,7 @@ export default function HomePage() {
           </div>
 
           <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
-            <p>&copy; 2024 PáginasFácil. Todos los derechos reservados.</p>
+            <p>&copy; 2024 Crea Tendencia. Todos los derechos reservados.</p>
           </div>
         </div>
       </footer>

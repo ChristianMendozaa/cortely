@@ -19,7 +19,7 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "PáginasFácil - Crea tu página web en minutos",
+  title: "Crea Tendencia - Crea tu página web en minutos",
   description:
     "Diseña, personaliza y publica tu página web profesional sin conocimientos técnicos. Perfecto para negocios, emprendedores y profesionales.",
   generator: "v0.app",

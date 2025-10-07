@@ -163,7 +163,7 @@ const defaultData = {
   ],
 
   // Contact
-  whatsappNumber: "+1234567890",
+  whatsappNumber: "+59175074999",
   email: "alex@alexrivera.com",
   location: "Los Angeles, CA",
 }

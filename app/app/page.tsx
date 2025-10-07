@@ -259,7 +259,7 @@ function DashboardContent() {
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
               <Globe className="w-5 h-5 text-primary-foreground" />
             </div>
-            <span className="font-bold text-xl hidden sm:inline">PáginasFácil</span>
+            <span className="font-bold text-xl hidden sm:inline">Crea Tendencia</span>
             <span className="font-bold text-lg sm:hidden">PF</span>
           </div>
 
@@ -542,7 +542,7 @@ function DashboardContent() {
                 console.log("[v0] Custom plan WhatsApp clicked")
                 const message =
                   "¡Hola! Me interesa el plan *A Medida*. ¿Podrían contarme más sobre las opciones disponibles?"
-                const whatsappUrl = `https://wa.me/+1234567890?text=${encodeURIComponent(message)}`
+                const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
                 window.open(whatsappUrl, "_blank")
               }}
             >

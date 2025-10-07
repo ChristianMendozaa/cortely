@@ -531,7 +531,7 @@ class SimulateDB {
       data: {
         name: "Mi Negocio Demo",
         description: "Un ejemplo de página personalizada",
-        whatsapp: "+1234567890",
+        whatsapp: "+59175074999",
         social: {
           instagram: "@minegocio",
           facebook: "minegocio",
@@ -541,7 +541,7 @@ class SimulateDB {
             title: "Bienvenido a Mi Negocio",
             subtitle: "Ofrecemos los mejores productos y servicios",
             ctaText: "Contactar por WhatsApp",
-            ctaWhatsapp: "+1234567890",
+            ctaWhatsapp: "+59175074999",
             backgroundImage: "/hero-background.jpg",
           },
           about: {
@@ -570,7 +570,7 @@ class SimulateDB {
           },
           contact: {
             title: "Contáctanos",
-            whatsapp: "+1234567890",
+            whatsapp: "+59175074999",
             address: "Calle Ejemplo 123, Ciudad",
             email: "contacto@minegocio.com",
           },

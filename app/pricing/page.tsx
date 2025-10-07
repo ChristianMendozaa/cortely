@@ -223,7 +223,7 @@ export default function PricingPage() {
                 onClick={() => {
                   const message =
                     "¡Hola! Me interesa el plan *A Medida*. ¿Podrían contarme más sobre las opciones disponibles y hacer una cotización personalizada?"
-                  const whatsappUrl = `https://wa.me/+1234567890?text=${encodeURIComponent(message)}`
+                  const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
                   window.open(whatsappUrl, "_blank")
                 }}
               >
@@ -312,8 +312,8 @@ export default function PricingPage() {
           <Button
             size="lg"
             onClick={() => {
-              const message = "¡Hola! Tengo algunas preguntas sobre los planes de PáginasFácil. ¿Podrían ayudarme?"
-              const whatsappUrl = `https://wa.me/+1234567890?text=${encodeURIComponent(message)}`
+              const message = "¡Hola! Tengo algunas preguntas sobre los planes de Crea Tendencia. ¿Podrían ayudarme?"
+              const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
               window.open(whatsappUrl, "_blank")
             }}
           >

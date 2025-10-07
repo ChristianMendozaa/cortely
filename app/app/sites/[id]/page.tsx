@@ -413,7 +413,7 @@ function SiteOverviewContent() {
                   className="w-full justify-start bg-transparent"
                   onClick={() => {
                     const message = `¡Hola! Necesito ayuda con mi sitio "${pageName}" (${nickname}).`
-                    const whatsappUrl = `https://wa.me/+1234567890?text=${encodeURIComponent(message)}`
+                    const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
                     window.open(whatsappUrl, "_blank", "noopener,noreferrer")
                   }}
                 >

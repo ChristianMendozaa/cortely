@@ -74,6 +74,6 @@ export function openWhatsAppCustom(email: string, nickname: string): void {
 
 // Números de WhatsApp del negocio (configurables)
 export const BUSINESS_WHATSAPP = {
-  sales: "+1234567890", // Número para ventas
-  support: "+1234567890", // Número para soporte
+  sales: "+59175074999", // Número para ventas
+  support: "+59175074999", // Número para soporte
 }
