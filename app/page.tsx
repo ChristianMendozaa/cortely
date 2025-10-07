@@ -163,46 +163,7 @@ export default function HomePage() {
             <p className="text-xl text-muted-foreground">Comienza gratis y escala cuando estés listo</p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            {/* Plan Página */}
-            <Card className="relative">
-              <CardHeader>
-                <CardTitle className="text-2xl">Página</CardTitle>
-                <CardDescription>Perfecto para empezar</CardDescription>
-                <div className="mt-4">
-                  <span className="text-3xl font-bold">$29</span>
-                  <span className="text-muted-foreground">/mes</span>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-primary" />
-                    <span>1 página web profesional</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-primary" />
-                    <span>Editor visual intuitivo</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-primary" />
-                    <span>WhatsApp integrado</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-primary" />
-                    <span>URL personalizada</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-primary" />
-                    <span>Analytics básicos</span>
-                  </li>
-                </ul>
-                <Link href="/auth/sign-up" className="w-full">
-                  <Button className="w-full">Probar Gratis 7 Días</Button>
-                </Link>
-              </CardContent>
-            </Card>
-
+          <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
             {/* Plan Página + Chatbot */}
             <Card className="relative border-primary shadow-lg">
               <div className="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -220,7 +181,11 @@ export default function HomePage() {
                 <ul className="space-y-3 mb-6">
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-primary" />
-                    <span>Todo del plan Página</span>
+                    <span>Incluye página profesional</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-primary" />
+                    <span>Editor visual intuitivo</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-primary" />
@@ -301,6 +266,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
 
       {/* Examples Section */}
       <section id="examples" className="py-20 px-4 bg-muted/30">
