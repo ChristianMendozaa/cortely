@@ -269,7 +269,7 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate, onContactE
 
   const data = (site?.data ?? { blueprint: "lawyer-v1" }) as LawyerData
 
-  // aliases seguros (evitan crasheos si falta algo)
+  // aliases seguros
   const content = data?.content ?? {}
   const hero = content?.hero ?? {}
   const profile = content?.profile ?? {}
@@ -278,6 +278,44 @@ export function LawyerV1Template({ site, isEditing = false, onUpdate, onContactE
   const awards = content?.awards ?? {}
   const contact = content?.contact ?? {}
   const legal = content?.legal ?? {}
+
+
+// --- Alternativa jurídica fija para Biografía ---
+const JURIDICO_BIO_ALT =
+  "Con más de quince años de ejercicio profesional en el foro, brindo asesoramiento y patrocinio jurídico integral —preventivo y contencioso—, mediante estrategias a medida orientadas a la mitigación de riesgos y a la obtención de resultados eficaces.";
+
+// Modo de biografía persistente (auto | original | juridico | descripcion)
+type BioMode = "auto" | "original" | "juridico" | "descripcion";
+const bioMode: BioMode = (content?.profile?.bioMode as BioMode) || "auto";
+
+// Helpers para construir el texto a mostrar
+const bioPrimary = (content?.profile?.biography ?? "").trim();
+const bioFromDescription = (data?.description ?? "").trim();
+
+const computeBio = (): string => {
+  switch (bioMode) {
+    case "original":
+      return bioPrimary || (isEditing ? "(Sin biografía aún)" : "");
+    case "juridico":
+      return JURIDICO_BIO_ALT;
+    case "descripcion":
+      return bioFromDescription || (isEditing ? "(Sin descripción breve aún)" : "");
+    case "auto":
+    default:
+      return bioPrimary || JURIDICO_BIO_ALT || bioFromDescription ||
+        (isEditing ? "Haz clic para escribir tu biografía." : "Pronto agregaremos la biografía.");
+  }
+};
+const bioDisplay = computeBio();
+
+const setBioMode = (mode: BioMode) => {
+  if (!onUpdate) return;
+  const updates: LawyerData = structuredClone(data ?? { blueprint: "lawyer-v1", content: {} });
+  updates.content = updates.content || {};
+  updates.content.profile = { ...(updates.content.profile || {}), bioMode: mode };
+  onUpdate(updates);
+};
+
 
   const handleCTAWhatsApp = () => {
     if (isEditing) return
@@ -445,43 +483,52 @@ He leído y acepto la política de privacidad: ${v.privacy ? "Sí" : "No"}`
   }
 
   const EditableElement = ({
-    children,
-    type,
-    field,
-    value,
-    title,
-    className = "",
-    extras,
-  }: {
-    children: React.ReactNode
-    type: string
-    field: string
-    value: any
-    title: string
-    className?: string
-    extras?: {
-      listSchema?: { fields: { key: string; label: string; type?: "text" | "textarea" | "number" | "stringList"; placeholder?: string }[]; addLabel?: string }
-      transformIn?: (value: any) => any[]
-      transformOut?: (items: any[]) => any
-      objectSchema?: { fields: { key: string; label: string; type?: "text" | "textarea" }[] } // 👈 NUEVO
-    }
-  }) => {
-    if (!isEditing) return <div className={className}>{children}</div>
+  children,
+  type,
+  field,
+  value,
+  title,
+  className = "",
+  extras,
+}: {
+  children: React.ReactNode
+  type: string
+  field: string
+  value: any
+  title: string
+  className?: string
+  extras?: {
+    listSchema?: { fields: { key: string; label: string; type?: "text" | "textarea" | "number" | "stringList"; placeholder?: string }[]; addLabel?: string }
+    transformIn?: (value: any) => any[]
+    transformOut?: (items: any[]) => any
+    objectSchema?: { fields: { key: string; label: string; type?: "text" | "textarea" }[] }
+  }
+}) => {
+  if (!isEditing) return <div className={className}>{children}</div>
 
-    return (
-      <div
-        className={`${className} relative group cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2 transition-colors`}
-        onClick={() => openEditModal(type, field, value, title, extras)} // 👈 pasa extras
-      >
-        {children}
-        <div className="absolute -top-1 -right-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <div className="bg-gray-900 text-white p-1 rounded shadow-lg">
-            <EditIcon />
-          </div>
+  const handleOpen = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    // si ya está abierto, no vuelvas a abrir
+    if (editModal.isOpen) return
+    openEditModal(type, field, value, title, extras)
+  }
+
+  return (
+    <div
+      className={`${className} relative group cursor-pointer hover:bg-gray-800/10 rounded p-2 -m-2 transition-colors`}
+      onClick={handleOpen}
+    >
+      {children}
+      <div className="absolute -top-1 -right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="bg-gray-900 text-white p-1 rounded shadow-lg">
+          <EditIcon />
         </div>
       </div>
-    )
-  }
+    </div>
+  )
+}
+
 
   const contactEvt = (payload: Record<string, any>) => {
     if (isEditing) return
@@ -494,7 +541,7 @@ He leído y acepto la política de privacidad: ${v.privacy ? "Sí" : "No"}`
 
   return (
     <PageShell>
-      <ProtectedPage>
+      
         <div className="min-h-screen bg-black text-white">
           {/* Hero Section */}
           <section className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-black to-gray-800">
@@ -617,14 +664,53 @@ He leído y acepto la política de privacidad: ${v.privacy ? "Sí" : "No"}`
                         {content.profile.headings?.biography}
                       </EditableElement>
                     </h3>
+                    {isEditing && (
+                      <div className="mb-3 flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-gray-400">Modo biografía:</span>
+                        {([
+                          { key: "auto", label: "Auto" },
+                          { key: "original", label: "Original" },
+                          { key: "juridico", label: "Jurídico" },
+                          { key: "descripcion", label: "Descripción" },
+                        ] as { key: BioMode; label: string }[]).map((opt) => (
+                          <Button
+                            key={opt.key}
+                            variant={bioMode === opt.key ? "default" : "outline"}
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation(); // evita abrir el modal al clickear
+                              setBioMode(opt.key);
+                            }}
+                          >
+                            {opt.label}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+
                     <EditableElement
                       type="textarea"
                       field="content.profile.biography"
                       value={content.profile.biography}
                       title="Biografía profesional"
                     >
-                      <p className="text-gray-300 text-lg leading-relaxed">{content.profile.biography}</p>
+                      <div>
+                        <p className="text-gray-300 text-lg leading-relaxed">{bioDisplay}</p>
+
+                        {/* Pista en edición si no se muestra la original */}
+                        {isEditing && (bioMode !== "original" || !bioPrimary) && (
+                          <div className="mt-2 inline-flex items-center gap-2">
+                            <span className="text-xs text-gray-400">
+                              {bioMode === "juridico" && "(Mostrando versión jurídica)"}
+                              {bioMode === "descripcion" && "(Mostrando descripción breve)"}
+                              {bioMode === "auto" && !bioPrimary && "(Mostrando alternativo automáticamente)"}
+                            </span>
+                          </div>
+                        )}
+                      </div>
                     </EditableElement>
+
+
 
                     <div className="mt-8">
                       <EditableElement
@@ -1264,7 +1350,7 @@ He leído y acepto la política de privacidad: ${v.privacy ? "Sí" : "No"}`
             onUploadImage={uploadImageFromBlueprint}   // 👈 clave
           />
         </div>
-      </ProtectedPage>
+     
     </PageShell>
   )
 }

@@ -2,7 +2,7 @@
 "use client"
 import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -101,43 +101,49 @@ export function EditModal({
     setUploadError(null)
   }, [value, isOpen, type])
   // Manejo del botón "Atrás" del teléfono para cerrar el modal
-  const pushedRef = useRef(false)
-  const ignoreNextPopRef = useRef(false)
-
-  // Cerrar el modal si el usuario presiona "atrás"
   useEffect(() => {
-    const onPop = () => {
-      // Si este pop viene de nuestro propio history.back() al cerrar manualmente, lo ignoramos
-      if (ignoreNextPopRef.current) {
-        ignoreNextPopRef.current = false
-        return
-      }
-      // Si el modal está abierto y tenemos una entrada en el historial, cerrar el modal
-      if (pushedRef.current && isOpen) {
-        pushedRef.current = false
-        onClose()
-      }
+    if (!isOpen) return
+    const prev = history.state
+    const marker = { ...prev, __edit_modal: true }
+    try { history.pushState(marker, "", location.href) } catch { }
+
+    const onPop = (ev: PopStateEvent) => {
+      if (ev.state && ev.state.__edit_modal) onClose()
     }
     window.addEventListener("popstate", onPop)
-    return () => window.removeEventListener("popstate", onPop)
+    return () => {
+      window.removeEventListener("popstate", onPop)
+      // no navegamos; sólo restauramos el estado para evitar bucles
+      try {
+        if (history.state && (history.state as any).__edit_modal) {
+          history.replaceState(prev, "", location.href)
+        }
+      } catch { }
+    }
   }, [isOpen, onClose])
 
   // Empujar/quitar entrada de historial al abrir/cerrar el modal
   useEffect(() => {
-    if (isOpen && !pushedRef.current) {
-      try {
-        history.pushState({ modal: "edit" }, "", window.location.href)
-        pushedRef.current = true
-      } catch { }
-    } else if (!isOpen && pushedRef.current) {
-      // Al cerrar manualmente el modal, limpiamos la entrada con un back "controlado"
-      ignoreNextPopRef.current = true
-      try {
-        history.back()
-      } catch { }
-      pushedRef.current = false
-    }
-  }, [isOpen])
+  if (!isOpen) return
+  const prev = history.state
+  const marker = { ...prev, __edit_modal: true }
+  try { history.pushState(marker, "", location.href) } catch {}
+
+  const onPop = (ev: PopStateEvent) => {
+    if ((ev.state as any)?.__edit_modal) onClose()
+  }
+  window.addEventListener("popstate", onPop)
+
+  return () => {
+    window.removeEventListener("popstate", onPop)
+    try {
+      if ((history.state as any)?.__edit_modal) {
+        history.replaceState(prev, "", location.href)
+      }
+    } catch {}
+  }
+}, [isOpen, onClose])
+
 
   // Base del backend de imágenes
   const IMG_BASE = useMemo(
@@ -357,6 +363,9 @@ export function EditModal({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Editor de contenido
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
