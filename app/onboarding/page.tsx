@@ -381,7 +381,7 @@ function OnboardingContent() {
                 </div>
 
                 <div className="grid gap-4">
-                  <TemplateCard
+                 {/* <TemplateCard
                     active={formData.template === "mei-hoff-v1"}
                     onClick={() => setFormData({ ...formData, template: "mei-hoff-v1" })}
                     title="Artista/Creador"
@@ -399,7 +399,7 @@ function OnboardingContent() {
                     bullets={["Métricas de redes", "Paquetes de colaboración", "Contenido destacado"]}
                     badgeIcon={<Globe className="w-8 h-8 text-white" />}
                     badgeClass="from-purple-600 to-pink-600"
-                  />
+                  />*/}
 
                   <TemplateCard
                     active={formData.template === "lawyer-v1"}
