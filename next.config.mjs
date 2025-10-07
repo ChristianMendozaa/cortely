@@ -34,6 +34,10 @@ const nextConfig = {
         source: "/api/chatbot/deactivate",
         destination: `${CHATBOT}/chatbot/deactivate`,
       },
+      {
+        source: "/api/chatbot/chat",
+        destination: `${CHATBOT}/chat`,
+      },
 
     ];
   },

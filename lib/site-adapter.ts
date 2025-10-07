@@ -8,6 +8,7 @@ export type Site = {
   template: string
   status: "draft" | "published" | "paused"
   data: any
+  chatbotActive?: boolean
 }
 
 export function pageDraftToSite(resp: PageDraftResp, ownerId: string): Site {
@@ -31,5 +32,6 @@ export function pagePublishedToSite(resp: PagePublishedResp): Site {
     template: resp.templateId,
     status: resp.status,
     data: resp.content,
+    chatbotActive: (resp as any).chatbotActive ?? undefined,
   }
 }

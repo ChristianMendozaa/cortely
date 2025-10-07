@@ -13,6 +13,8 @@ import ContentCreatorTemplate from "@/components/blueprints/content-creator-v1"
 import { fetchPublishedByNickname } from "@/lib/pages-api"
 import { pagePublishedToSite, type Site } from "@/lib/site-adapter"
 
+import { ChatbotWidget } from "@/components/chatbot/ChatbotWidget";
+
 // ---------- PROTECCIÓN DE RUTAS DEL SISTEMA ----------
 const RESERVED = new Set([
   // carpetas/paths internas
@@ -128,9 +130,9 @@ export default function PublicSitePage() {
       // case "mei-hoff-v1":
       //   return <MeiHoffV1Template site={site} isEditing={false} onUpdate={() => {}} />
       case "lawyer-v1":
-        return <LawyerV1Template site={site} isEditing={false} onUpdate={() => {}} onContactEvent={trackContact} />
+        return <LawyerV1Template site={site} isEditing={false} onUpdate={() => { }} onContactEvent={trackContact} />
       case "law-firm-v1":
-        return <LawFirmV1Template site={site} isEditing={false} onUpdate={() => {}} onContactEvent={trackContact} />
+        return <LawFirmV1Template site={site} isEditing={false} onUpdate={() => { }} onContactEvent={trackContact} />
       // case "content-creator-v1":
       //   return <ContentCreatorTemplate site={site} isEditing={false} onUpdate={() => {}} />
       default:
@@ -169,5 +171,12 @@ export default function PublicSitePage() {
     )
   }
 
-  return <div onClickCapture={onClickCapture}>{renderTemplate()}</div>
+  return (
+    <div onClickCapture={onClickCapture}>
+      {renderTemplate()}
+
+      {/* Chatbot solo si está activo */}
+      {site?.chatbotActive && <ChatbotWidget nickname={nickname} />}
+    </div>
+  );
 }
