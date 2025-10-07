@@ -457,7 +457,6 @@ He leído y acepto la política de privacidad: ${form.privacy ? "Sí" : "No"}`
 
   return (
     <PageShell>
-      <ProtectedPage>
         <div className="min-h-screen bg-gray-900 text-white">
           {/* Header */}
           <header className={`bg-black/90 backdrop-blur-sm ${isEditing ? "relative" : "fixed"} w-full ${isEditing ? "" : "top-0"} ${isEditing ? "z-10" : "z-40"} border-b border-gray-800`}>
@@ -1604,7 +1603,7 @@ He leído y acepto la política de privacidad: ${form.privacy ? "Sí" : "No"}`
             onUploadImage={uploadImageFromBlueprint}   // 👈 ¡ESTO FALTABA!
           />
         </div>
-      </ProtectedPage>
+    
     </PageShell>
   )
 }

@@ -23,7 +23,7 @@ export default function PricingPage() {
         {/* Header */}
         <div className="text-center mb-16">
           <Badge variant="secondary" className="mb-4">
-            Prueba gratis por 7 días
+            Pruebalo gratis
           </Badge>
           <h1 className="text-4xl md:text-5xl font-bold mb-6">Elige el plan perfecto para tu negocio</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
@@ -90,7 +90,7 @@ export default function PricingPage() {
               </ul>
               <Link href="/auth/sign-up" className="w-full">
                 <Button className="w-full" size="lg">
-                  Probar Gratis 7 Días
+                  Probalo Gratis
                 </Button>
               </Link>
             </CardContent>
@@ -156,7 +156,7 @@ export default function PricingPage() {
               </ul>
               <Link href="/auth/sign-up" className="w-full">
                 <Button className="w-full" size="lg">
-                  Probar Gratis 7 Días
+                  Probalo Gratis
                 </Button>
               </Link>
             </CardContent>

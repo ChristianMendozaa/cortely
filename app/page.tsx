@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Check, Smartphone, Zap, Globe, MessageCircle, Palette, BarChart3 } from "lucide-react"
 import Link from "next/link"
 import ThemeToggle from "@/components/theme-toggle"
+import Image from "next/image"
 
 export default function HomePage() {
   return (
@@ -14,8 +15,15 @@ export default function HomePage() {
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Globe className="w-5 h-5 text-primary-foreground" />
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden">
+              <Image
+                src="/favicon.ico"
+                alt="Crea Tendencia"
+                width={40}
+                height={40}
+                className="w-10 h-10 object-contain"
+                priority
+              />
             </div>
             <span className="font-bold text-xl">Crea Tendencia</span>
           </div>
@@ -44,50 +52,50 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="py-20 px-4">
-        <div className="container mx-auto text-center max-w-4xl">
-          <Badge variant="secondary" className="mb-4">
-            Prueba gratis por 7 días
-          </Badge>
+      <section className="py-12 px-4">
+        <div className="container mx-auto max-w-6xl flex flex-row items-center gap-4 md:gap-12">
+          {/* Izquierda: texto */}
+          <div className="flex-1 min-w-0">
+            <Badge variant="secondary" className="mb-3">Pruebalo gratis</Badge>
 
-          <h1 className="text-4xl md:text-6xl font-bold mb-6 text-balance">
-            Crea tu página web profesional en <span className="text-primary">minutos</span>
-          </h1>
+            <h1 className="text-3xl md:text-6xl font-bold mb-4">
+              Crea tu página web profesional en <span className="text-primary">minutos</span>
+            </h1>
 
-          <p className="text-xl text-muted-foreground mb-8 text-pretty max-w-2xl mx-auto">
-            Diseña, personaliza y publica tu página web sin conocimientos técnicos. Perfecto para negocios,
-            emprendedores y profesionales.
-          </p>
+            <p className="text-base md:text-xl text-muted-foreground mb-6 md:max-w-2xl">
+              Diseña, personaliza y publica tu página web sin conocimientos técnicos.
+              Perfecto para negocios, emprendedores y profesionales.
+            </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-            <Link href="/auth/sign-in">
-              <Button size="lg" className="w-full sm:w-auto">
-                Comenzar Gratis
-                <Zap className="ml-2 w-4 h-4" />
-              </Button>
-            </Link>
-            <Link href="#examples">
-              <Button variant="outline" size="lg" className="w-full sm:w-auto bg-transparent">
-                Ver Ejemplos
-              </Button>
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/auth/sign-in">
+                <Button size="lg">
+                  Comenzar Gratis
+                  <Zap className="ml-2 w-4 h-4" />
+                </Button>
+              </Link>
+              <Link href="#examples">
+                <Button variant="outline" size="lg" className="bg-transparent">
+                  Ver Ejemplos
+                </Button>
+              </Link>
+            </div>
           </div>
 
-          {/* Demo Preview */}
-          <div className="relative max-w-3xl mx-auto">
-            <div className="bg-card border rounded-lg p-1 shadow-2xl">
-              <img
-                src="/modern-website-preview.jpg"
-                alt="Vista previa de página web creada"
-                className="w-full rounded-md"
-              />
-            </div>
-            <div className="absolute -top-4 -right-4 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium">
-              ¡En vivo!
-            </div>
+          {/* Derecha: logo (siempre al lado) */}
+          <div className="flex-none">
+            <Image
+              src="/logo.png"
+              alt="Logo Crea Tendencia"
+              width={140}   // tamaño en móvil
+              height={140}
+              className="object-contain md:w-[300px] md:h-[300px]"
+              priority
+            />
           </div>
         </div>
       </section>
+
 
       {/* Features Section */}
       <section id="features" className="py-20 px-4 bg-muted/30">
@@ -205,7 +213,7 @@ export default function HomePage() {
                   </li>
                 </ul>
                 <Link href="/auth/sign-up" className="w-full">
-                  <Button className="w-full">Probar Gratis 7 Días</Button>
+                  <Button className="w-full">Pruebalo Gratis</Button>
                 </Link>
               </CardContent>
             </Card>
@@ -257,13 +265,6 @@ export default function HomePage() {
               </CardContent>
             </Card>
           </div>
-
-          <div className="text-center mt-12">
-            <p className="text-muted-foreground mb-4">Todos los planes incluyen prueba gratuita de 7 días</p>
-            <p className="text-sm text-muted-foreground">
-              Sin permanencia • Cancela cuando quieras • Soporte en español
-            </p>
-          </div>
         </div>
       </section>
 
@@ -278,13 +279,19 @@ export default function HomePage() {
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             <Card className="overflow-hidden">
-              <div className="aspect-video bg-muted">
-                <img src="/restaurant-website.jpg" alt="Página de restaurante" className="w-full h-full object-cover" />
+              <div className="relative aspect-video w-full bg-muted rounded-md overflow-hidden">
+                <Image
+                  src="/sarahchen.png"
+                  alt="Página de restaurante"
+                  fill
+                  className="object-contain"
+                  sizes="(min-width:1024px) 33vw, (min-width:768px) 50vw, 100vw"
+                />
               </div>
               <CardContent className="p-4">
-                <h3 className="font-semibold mb-2">Restaurante La Cocina</h3>
-                <p className="text-sm text-muted-foreground mb-3">Menú digital con pedidos por WhatsApp</p>
-                <Link href="/demo-negocio" target="_blank">
+                <h3 className="font-semibold mb-2">Dra. Sarah Chen</h3>
+                <p className="text-sm text-muted-foreground mb-3">Abogado especialista en Derecho Civil y Laboral</p>
+                <Link href="/drasarahchen" target="_blank">
                   <Button variant="outline" size="sm" className="w-full bg-transparent">
                     Ver Página
                   </Button>
@@ -293,23 +300,27 @@ export default function HomePage() {
             </Card>
 
             <Card className="overflow-hidden">
-              <div className="aspect-video bg-muted">
-                <img
-                  src="/beauty-salon-website.jpg"
-                  alt="Página de salón de belleza"
-                  className="w-full h-full object-cover"
+              <div className="relative aspect-video w-full bg-muted rounded-md overflow-hidden">
+                <Image
+                  src="/perezyasociados.png"
+                  alt="Página de restaurante"
+                  fill
+                  className="object-contain"
+                  sizes="(min-width:1024px) 33vw, (min-width:768px) 50vw, 100vw"
                 />
               </div>
               <CardContent className="p-4">
-                <h3 className="font-semibold mb-2">Salón Bella Vista</h3>
-                <p className="text-sm text-muted-foreground mb-3">Servicios de belleza con reservas online</p>
-                <Button variant="outline" size="sm" className="w-full bg-transparent" disabled>
-                  Próximamente
-                </Button>
+                <h3 className="font-semibold mb-2">Perez & Asociados</h3>
+                <p className="text-sm text-muted-foreground mb-3">Abogado especialista en Derecho Civil y Laboral</p>
+                <Link href="/perezyasociados" target="_blank">
+                  <Button variant="outline" size="sm" className="w-full bg-transparent">
+                    Ver Página
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
 
-            <Card className="overflow-hidden">
+            {/* <Card className="overflow-hidden">
               <div className="aspect-video bg-muted">
                 <img
                   src="/fitness-trainer-website.jpg"
@@ -324,7 +335,7 @@ export default function HomePage() {
                   Próximamente
                 </Button>
               </CardContent>
-            </Card>
+            </Card> */}
           </div>
         </div>
       </section>
@@ -365,9 +376,16 @@ export default function HomePage() {
         <div className="container mx-auto">
           <div className="grid md:grid-cols-4 gap-8">
             <div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                  <Globe className="w-5 h-5 text-primary-foreground" />
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden">
+                  <Image
+                    src="/favicon.ico"
+                    alt="Crea Tendencia"
+                    width={30}
+                    height={30}
+                    className="w-8 h-8 object-contain"
+                    priority
+                  />
                 </div>
                 <span className="font-bold text-xl">Crea Tendencia</span>
               </div>

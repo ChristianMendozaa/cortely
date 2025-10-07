@@ -48,6 +48,7 @@ import { Input } from "@/components/ui/input"
 import { UploadCloud, FileText } from "lucide-react"
 import { activateChatbot, deactivateChatbot } from "@/lib/chatbot/api"
 import { Loader2, CheckCircle2 } from "lucide-react"
+import Image from "next/image"
 
 export default function DashboardPage() {
   return (
@@ -256,11 +257,17 @@ function DashboardContent() {
       <header className="border-b bg-background/95 backdrop-blur sticky top-0 z-50">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Globe className="w-5 h-5 text-primary-foreground" />
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden">
+              <Image
+                src="/favicon.ico"
+                alt="Crea Tendencia"
+                width={40}
+                height={40}
+                className="w-10 h-10 object-contain"
+                priority
+              />
             </div>
             <span className="font-bold text-xl hidden sm:inline">Crea Tendencia</span>
-            <span className="font-bold text-lg sm:hidden">PF</span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
