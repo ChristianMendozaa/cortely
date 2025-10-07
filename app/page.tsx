@@ -35,13 +35,8 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link href="/auth/sign-in">
-              <Button variant="ghost" size="sm" className="hidden sm:inline-flex">
-                Iniciar Sesión
-              </Button>
-            </Link>
-            <Link href="/auth/sign-up">
               <Button size="sm" className="text-xs sm:text-sm px-2 sm:px-4">
-                Comenzar Gratis
+                Empezar
               </Button>
             </Link>
           </div>
@@ -65,7 +60,7 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-            <Link href="/auth/sign-up">
+            <Link href="/auth/sign-in">
               <Button size="lg" className="w-full sm:w-auto">
                 Comenzar Gratis
                 <Zap className="ml-2 w-4 h-4" />
@@ -323,7 +318,7 @@ export default function HomePage() {
               <CardContent className="p-4">
                 <h3 className="font-semibold mb-2">Restaurante La Cocina</h3>
                 <p className="text-sm text-muted-foreground mb-3">Menú digital con pedidos por WhatsApp</p>
-                <Link href="/s/demo-negocio" target="_blank">
+                <Link href="/demo-negocio" target="_blank">
                   <Button variant="outline" size="sm" className="w-full bg-transparent">
                     Ver Página
                   </Button>
@@ -377,7 +372,7 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/auth/sign-up">
+            <Link href="/auth/sign-in">
               <Button size="lg" className="w-full sm:w-auto">
                 Comenzar Gratis Ahora
                 <Zap className="ml-2 w-4 h-4" />

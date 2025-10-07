@@ -1,9 +1,30 @@
 // Utilidades de validación
 
-export function validateNickname(nickname: string): {
+// Palabras/paths reservados del sistema (en minúsculas)
+export const RESERVED = new Set<string>([
+  // carpetas/paths internas
+  "app", "auth", "pricing", "onboarding", "billing", "sites",
+  // APIs y next internals
+  "api", "_next",
+  // archivos raíz comunes
+  "favicon.ico", "robots.txt", "sitemap.xml", "manifest.json",
+  // estáticos/prefs
+  "static", "assets", "images",
+  // legacy prefix (por si venías de /s/:nick)
+  "s",
+])
+
+/** Normaliza: minúsculas y solo [a-z0-9-] */
+export function normalizeNickname(value: string) {
+  return (value || "").toLowerCase().replace(/[^a-z0-9-]/g, "")
+}
+
+export function validateNickname(rawNickname: string): {
   isValid: boolean
   error?: string
 } {
+  const nickname = normalizeNickname(rawNickname)
+
   // Debe tener entre 3 y 20 caracteres
   if (nickname.length < 3 || nickname.length > 20) {
     return {
@@ -34,6 +55,14 @@ export function validateNickname(nickname: string): {
     return {
       isValid: false,
       error: "No puede tener guiones consecutivos",
+    }
+  }
+
+  // Reservados/peligrosos
+  if (RESERVED.has(nickname) || nickname.startsWith("api") || nickname.startsWith("_next")) {
+    return {
+      isValid: false,
+      error: "Este nombre no esta disponible",
     }
   }
 

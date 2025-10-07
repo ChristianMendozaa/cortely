@@ -13,20 +13,24 @@ const firebaseConfig = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID!,
 };
 
-if (typeof window !== "undefined") {
-  console.log("[Firebase Config] Loaded:", {
-    apiKey: firebaseConfig.apiKey,
-    authDomain: firebaseConfig.authDomain,
-    projectId: firebaseConfig.projectId,
-  });
-}
-
 const app = getApps().length ? getApps()[0]! : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
-export async function loginWithGoogle(): Promise<string> {
+// ⬇️ NUEVO: obtener el *Google ID token* desde la credencial del popup
+export async function loginWithGoogleIdpToken(): Promise<string> {
   const provider = new GoogleAuthProvider();
-  const res = await signInWithPopup(auth, provider);
-  const idToken = await res.user.getIdToken();
-  return idToken;
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  const result = await signInWithPopup(auth, provider);
+  const cred = GoogleAuthProvider.credentialFromResult(result);
+  const idpToken = cred?.idToken; // <-- ESTE es el token que quiere accounts:signInWithIdp
+
+  if (!idpToken) {
+    throw new Error("No se pudo obtener el Google ID token del proveedor.");
+  }
+
+  // (Opcional) cerrar sesión local de Firebase; la sesión real la maneja tu cookie httpOnly
+  // await auth.signOut();
+
+  return idpToken;
 }

@@ -285,7 +285,7 @@ export interface Subscription {
 export interface Event {
   id: string
   siteId: string
-  type: "view" | "whatsapp_click" | "created" | "published" | "paused"
+  type: "view" | "contact_click" | "created" | "published" | "paused"
   timestamp: Date
   payload?: Record<string, any>
 }
@@ -587,7 +587,7 @@ class SimulateDB {
 
     this.createEvent({
       siteId: site.id,
-      type: "whatsapp_click",
+      type: "contact_click",
       payload: { section: "hero" },
     })
   }

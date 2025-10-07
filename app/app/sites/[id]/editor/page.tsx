@@ -11,7 +11,6 @@ import { useRouter } from "next/navigation"
 import { useParams } from "next/navigation"
 import { AuthGuard } from "@/components/auth-guard"
 import { useAuthStore } from "@/lib/auth-store"
-import { useSitesStore } from "@/lib/sites-store"
 import { useSubscriptionStore } from "@/lib/subscription-store"
 import { MeiHoffV1Template } from "@/components/blueprints/mei-hoff-v1"
 import { LawyerV1Template } from "@/components/blueprints/lawyer-v1" // Importando nueva plantilla de abogado
@@ -19,8 +18,9 @@ import { LawFirmV1Template } from "@/components/blueprints/law-firm-v1" // Impor
 import ContentCreatorTemplate from "@/components/blueprints/content-creator-v1" // Added import for content creator template
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useTrialLimits } from "@/lib/utils/trial-limits"
-import { db } from "@/lib/simulate-db"
-import type { Site } from "@/lib/simulate-db"
+
+import { fetchDraftByPageId, putDraft, publishPage } from "@/lib/pages-api"
+import { pageDraftToSite, type Site } from "@/lib/site-adapter"
 
 const EyeIcon = () => (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -123,25 +123,23 @@ const MessageCircleIcon = () => (
   </svg>
 )
 
+// ---------------- renderer ----------------
 function TemplateRenderer({
   site,
   isEditing,
   onUpdate,
 }: { site: Site; isEditing: boolean; onUpdate: (updates: Partial<Site["data"]>) => void }) {
-  console.log("[v0] Rendering template:", site.template)
-
   switch (site.template) {
     case "mei-hoff-v1":
-      return <MeiHoffV1Template site={site} isEditing={isEditing} onUpdate={onUpdate} />
-    case "lawyer-v1": // Agregando caso para plantilla de abogado
-      return <LawyerV1Template site={site} isEditing={isEditing} onUpdate={onUpdate} />
-    case "law-firm-v1": // Agregando caso para plantilla de firma de abogados
-      return <LawFirmV1Template site={site} isEditing={isEditing} onUpdate={onUpdate} />
-    case "content-creator-v1": // Added case for content creator template
-      return <ContentCreatorTemplate site={site} isEditing={isEditing} onUpdate={onUpdate} />
+      return <MeiHoffV1Template site={site as any} isEditing={isEditing} onUpdate={onUpdate} />
+    case "lawyer-v1":
+      return <LawyerV1Template site={site as any} isEditing={isEditing} onUpdate={onUpdate} />
+    case "law-firm-v1":
+      return <LawFirmV1Template site={site as any} isEditing={isEditing} onUpdate={onUpdate} />
+    case "content-creator-v1":
+      return <ContentCreatorTemplate site={site as any} isEditing={isEditing} onUpdate={onUpdate} />
     default:
-      console.log("[v0] Unknown template type, falling back to mei-hoff-v1:", site.template)
-      return <MeiHoffV1Template site={site} isEditing={isEditing} onUpdate={onUpdate} />
+      return <MeiHoffV1Template site={site as any} isEditing={isEditing} onUpdate={onUpdate} />
   }
 }
 
@@ -156,51 +154,48 @@ export default function EditorPage() {
 function EditorContent() {
   const router = useRouter()
   const params = useParams()
-  const siteId = params.id as string
+  const pageId = params.id as string
 
   const { user } = useAuthStore()
-  const { sites, updateSite, setCurrentSite, currentSite } = useSitesStore()
   const { subscription } = useSubscriptionStore()
   const { isInTrial, canPublishSite, getTrialLimitMessage, getRemainingTrialDays } = useTrialLimits()
 
+  const [currentSite, setCurrentSite] = useState<Site | null>(null)
+  const [previewMode, setPreviewMode] = useState<"mobile" | "desktop">("desktop")
   const [isLoading, setIsLoading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-  const [previewMode, setPreviewMode] = useState<"mobile" | "desktop">("mobile")
   const [error, setError] = useState("")
   const [successMessage, setSuccessMessage] = useState("")
 
-  // Cargar sitio
+  // Cargar draft real por pageId
   useEffect(() => {
-    if (!user) return
+    if (!user || !pageId) return
+    let cancelled = false
 
-    console.log("[v0] Loading site with ID:", siteId)
-    const site = sites.find((s) => s.id === siteId) || db.getSiteById(siteId)
-    if (!site) {
-      console.log("[v0] Site not found, redirecting to dashboard")
-      router.push("/app")
-      return
-    }
+      ; (async () => {
+        try {
+          setIsLoading(true)
+          setError("")
+          const resp = await fetchDraftByPageId(pageId)
+          const site = pageDraftToSite(resp, user.uid)
+          if (cancelled) return
+          setCurrentSite(site)
+        } catch (e) {
+          console.error(e)
+          setError("No se pudo cargar el borrador de la página")
+          router.push("/app")
+        } finally {
+          if (!cancelled) setIsLoading(false)
+        }
+      })()
 
-    if (site.ownerId !== user.id) {
-      console.log("[v0] User doesn't own this site, redirecting")
-      router.push("/app")
-      return
-    }
-
-    console.log("[v0] Setting current site:", site)
-    setCurrentSite(site)
-  }, [siteId, sites, user, router, setCurrentSite])
+    return () => { cancelled = true }
+  }, [user, pageId, router])
 
   const handleSiteUpdate = (updates: Partial<Site["data"]>) => {
     if (!currentSite) return
-
-    const updatedSite = {
-      ...currentSite,
-      data: updates,
-    }
-
-    setCurrentSite(updatedSite)
+    setCurrentSite({ ...currentSite, data: updates })
     setHasUnsavedChanges(true)
     setError("")
     setSuccessMessage("")
@@ -208,22 +203,15 @@ function EditorContent() {
 
   const handleSave = async () => {
     if (!currentSite || !hasUnsavedChanges) return
-
     setIsSaving(true)
     setError("")
-
     try {
-      await updateSite(currentSite.id, {
-        data: currentSite.data,
-        status: "draft",
-      })
-
+      await putDraft(currentSite.id, currentSite.data)
       setHasUnsavedChanges(false)
-      setSuccessMessage("Los cambios son borrador hasta que publiques")
-
-      // Limpiar mensaje después de 3 segundos
+      setSuccessMessage("Cambios guardados como borrador")
       setTimeout(() => setSuccessMessage(""), 3000)
-    } catch (error) {
+    } catch (e) {
+      console.error(e)
       setError("Error al guardar los cambios")
     } finally {
       setIsSaving(false)
@@ -232,52 +220,37 @@ function EditorContent() {
 
   const handlePublish = async () => {
     if (!currentSite) return
-
-    if (!canPublishSite) {
-      setError(getTrialLimitMessage("publish"))
-      return
-    }
-
-    // Verificar si puede publicar (trial activo o suscripción activa)
-    if (isInTrial && getRemainingTrialDays() <= 0) {
-      setError("Tu prueba gratuita ha expirado. Activa tu plan para publicar.")
-      return
-    }
-
-    if (!isInTrial && subscription?.status !== "active") {
-      setError("Necesitas una suscripción activa para publicar.")
-      return
-    }
+    // if (!canPublishSite) {
+    //   setError(getTrialLimitMessage("publish"))
+    //   return
+    // }
+    // if (isInTrial && getRemainingTrialDays() <= 0) {
+    //   setError("Tu prueba gratuita ha expirado. Activa tu plan para publicar.")
+    //   return
+    // }
+    // if (!isInTrial && subscription?.status !== "active") {
+    //   setError("Necesitas una suscripción activa para publicar.")
+    //   return
+    // }
 
     setIsLoading(true)
     setError("")
-
     try {
-      // Guardar cambios primero si hay cambios sin guardar
       if (hasUnsavedChanges) {
-        await updateSite(currentSite.id, {
-          data: currentSite.data,
-          status: "published",
-        })
-      } else {
-        await updateSite(currentSite.id, {
-          status: "published",
-        })
+        await putDraft(currentSite.id, currentSite.data)
       }
-
-      // Crear evento de publicación
-      db.createEvent({
-        siteId: currentSite.id,
-        type: "published",
-        payload: { publishedAt: new Date() },
+      const pub = await publishPage(currentSite.id)
+      setCurrentSite({
+        ...currentSite,
+        status: "published",
+        nickname: pub.nickname,
+        template: pub.templateId,
       })
-
       setHasUnsavedChanges(false)
-      setSuccessMessage(`¡Sitio publicado! Tu página está online en midominio.com/${currentSite.nickname}`)
-
-      // Limpiar mensaje después de 5 segundos
+      setSuccessMessage(`¡Sitio publicado! Tu página está online en https://pages-ruby-pi.vercel.app/${pub.nickname}`)
       setTimeout(() => setSuccessMessage(""), 5000)
-    } catch (error) {
+    } catch (e) {
+      console.error(e)
       setError("Error al publicar el sitio")
     } finally {
       setIsLoading(false)
@@ -286,13 +259,13 @@ function EditorContent() {
 
   const handlePreview = () => {
     if (!currentSite) return
-    window.open(`/s/${currentSite.nickname}`, "_blank")
+    window.open(`/${currentSite.nickname}`, "_blank")
   }
 
-  if (!currentSite) {
+  if (!currentSite || isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     )
   }
@@ -317,7 +290,7 @@ function EditorContent() {
 
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold truncate">{currentSite.data.name}</h1>
-              <p className="text-sm text-muted-foreground truncate">midominio.com/{currentSite.nickname}</p>
+              <p className="text-sm text-muted-foreground truncate">https://pages-ruby-pi.vercel.app/{currentSite.nickname}</p>
             </div>
 
             <Badge variant={currentSite.status === "published" ? "default" : "secondary"} className="flex-shrink-0">
@@ -327,7 +300,7 @@ function EditorContent() {
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
             {/* Preview Mode Toggle */}
-            <div className="hidden lg:flex items-center gap-1 bg-muted rounded-lg p-1">
+            {/* <div className="hidden lg:flex items-center gap-1 bg-muted rounded-lg p-1">
               <Button
                 variant={previewMode === "mobile" ? "default" : "ghost"}
                 size="sm"
@@ -344,15 +317,15 @@ function EditorContent() {
               >
                 <MonitorIcon />
               </Button>
-            </div>
+            </div> */}
 
             <Separator orientation="vertical" className="h-6 hidden sm:block" />
 
             {/* Actions */}
-            <Button variant="outline" size="sm" onClick={handlePreview}>
+            {/* <Button variant="outline" size="sm" onClick={handlePreview}>
               <EyeIcon />
               <span className="hidden lg:inline ml-2">Previsualizar</span>
-            </Button>
+            </Button> */}
 
             <Button variant="outline" size="sm" onClick={handleSave} disabled={!hasUnsavedChanges || isSaving}>
               <SaveIcon />
@@ -364,9 +337,9 @@ function EditorContent() {
               <span className="hidden sm:inline ml-2">{isLoading ? "Publicando..." : "Publicar"}</span>
             </Button>
 
-            <div className="hidden sm:block">
+            {/* <div className="hidden sm:block">
               <ThemeToggle />
-            </div>
+            </div> */}
           </div>
         </div>
       </header>
@@ -490,10 +463,10 @@ function EditorContent() {
                         variant="outline"
                         size="sm"
                         className="w-full justify-start bg-transparent"
-                        onClick={() => window.open(`/s/${currentSite.nickname}`, "_blank")}
+                        onClick={() => window.open(`/${currentSite.nickname}`, "_blank")}
                       >
                         <ExternalLinkIcon />
-                        <span className="ml-2">midominio.com/{currentSite.nickname}</span>
+                        <span className="ml-2">https://pages-ruby-pi.vercel.app/{currentSite.nickname}</span>
                       </Button>
                     </div>
                   </>
@@ -505,9 +478,8 @@ function EditorContent() {
           {/* Preview Area */}
           <div className="flex-1">
             <div
-              className={`mx-auto bg-white rounded-lg shadow-lg overflow-hidden ${
-                previewMode === "mobile" ? "max-w-sm" : "max-w-none"
-              }`}
+              className={`mx-auto bg-white rounded-lg shadow-lg overflow-hidden ${previewMode === "mobile" ? "max-w-sm" : "max-w-none"
+                }`}
             >
               <TemplateRenderer site={currentSite} isEditing={true} onUpdate={handleSiteUpdate} />
             </div>
