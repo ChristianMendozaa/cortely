@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Clock, Zap } from "lucide-react"
-import { useSubscriptionStore } from "@/lib/subscription-store"
+import { useSubscriptionStore } from "@/lib/subscriptions/store"
 import { useAuthStore } from "@/lib/auth-store"
 import { openWhatsAppPayment } from "@/lib/utils/whatsapp"
 

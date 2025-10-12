@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation"
 import { useParams } from "next/navigation"
 import { AuthGuard } from "@/components/auth-guard"
 import { useAuthStore } from "@/lib/auth-store"
-import { useSubscriptionStore } from "@/lib/subscription-store"
+import { useSubscriptionStore } from "@/lib/subscriptions/store"
 import { MeiHoffV1Template } from "@/components/blueprints/mei-hoff-v1"
 import { LawyerV1Template } from "@/components/blueprints/lawyer-v1" // Importando nueva plantilla de abogado
 import { LawFirmV1Template } from "@/components/blueprints/law-firm-v1" // Importando nueva plantilla de firma de abogados

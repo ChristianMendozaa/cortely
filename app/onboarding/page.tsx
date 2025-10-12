@@ -12,11 +12,11 @@ import { Progress } from "@/components/ui/progress"
 import { Globe, Check, AlertCircle, ArrowRight, ArrowLeft, Building, HelpCircle } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/lib/auth-store"
-import { useSubscriptionStore } from "@/lib/subscription-store"
+import { useSubscriptionStore } from "@/lib/subscriptions/store"
 import { AuthGuard } from "@/components/auth-guard"
 import { validateNickname } from "@/lib/utils/validation"
 import { pagesApi } from "@/lib/api/pages"
-import { SubscriptionGuard } from "@/components/suscriptions/suscription-guard"
+import { SubscriptionGuard } from "@/components/subscriptions/suscription-guard"
 
 // ─────────────────────────────────────────────────────────────
 // Si en el futuro agregas shadcn/ui hover-card, puedes volver a usarlo.

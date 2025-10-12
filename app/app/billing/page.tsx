@@ -8,7 +8,7 @@ import { ArrowLeft, CreditCard, MessageCircle, CheckCircle, AlertCircle, Clock, 
 import Link from "next/link"
 import { AuthGuard } from "@/components/auth-guard"
 import { useAuthStore } from "@/lib/auth-store"
-import { useSubscriptionStore } from "@/lib/subscription-store"
+import { useSubscriptionStore } from "@/lib/subscriptions/store"
 import { SubscriptionStatus } from "@/components/subscription-status"
 import { PaymentButtons } from "@/components/payment-buttons"
 

@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { CheckCircle, Clock, XCircle, MessageCircle } from "lucide-react"
-import { useSubscriptionStore } from "@/lib/subscription-store"
+import { useSubscriptionStore } from "@/lib/subscriptions/store"
 import { useAuthStore } from "@/lib/auth-store"
 import { openWhatsAppPayment } from "@/lib/utils/whatsapp"
 

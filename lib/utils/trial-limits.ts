@@ -1,4 +1,4 @@
-import { useSubscriptionStore } from "@/lib/subscription-store"
+import { useSubscriptionStore } from "@/lib/subscriptions/store"
 import { useSitesStore } from "@/lib/sites-store"
 import { useAuthStore } from "@/lib/auth-store"
 

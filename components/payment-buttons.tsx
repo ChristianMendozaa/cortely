@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { MessageCircle, Zap } from "lucide-react"
 import { useAuthStore } from "@/lib/auth-store"
-import { useSubscriptionStore } from "@/lib/subscription-store"
+import { useSubscriptionStore } from "@/lib/subscriptions/store"
 import { openWhatsAppPayment, openWhatsAppCustom } from "@/lib/utils/whatsapp"
 
 interface PaymentButtonsProps {

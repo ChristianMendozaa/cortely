@@ -47,7 +47,7 @@ import { AuthGuard } from "@/components/auth-guard"
 import { useAuthStore } from "@/lib/auth-store"
 
 // ✅ usa SIEMPRE /subscriptions/ (no “suscriptions”)
-import { useSubscriptionStore } from "@/lib/subscription-store"
+import { useSubscriptionStore } from "@/lib/subscriptions/store"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { TrialBanner } from "@/components/trial-banner"
 import { useTrialLimits } from "@/lib/utils/trial-limits"
@@ -56,8 +56,8 @@ import { Input } from "@/components/ui/input"
 import Image from "next/image"
 
 // ✅ corrige rutas a “subscriptions”
-import PaywallModal from "@/components/suscriptions/paywall-modal"
-import { isSubscriptionValid, daysLeft } from "@/lib/suscriptions/helpers"
+import PaywallModal from "@/components/subscriptions/paywall-modal"
+import { isSubscriptionValid, daysLeft } from "@/lib/subscriptions/helpers"
 
 export default function DashboardPage() {
   return (
@@ -152,33 +152,31 @@ function DashboardContent() {
 
   // cargar suscripción al montar (cuando haya user)
   useEffect(() => {
-    if (!user) return
-    debug("mount → loadSubscription() (user ok)", { uid: user.uid, email: user.email })
-    Promise.resolve(loadSubscription(user.uid)).catch((e) => console.warn("[Dashboard] loadSubscription error:", e))
-  }, [user, loadSubscription])
+  if (!user) return
+  console.log("mount → loadSubscription() (user ok)", { uid: user.uid, email: user.email })
+  Promise.resolve(loadSubscription()).catch((e) =>
+    console.warn("[Dashboard] loadSubscription error:", e)
+  )
+}, [user, loadSubscription])
+
 
   // Refetch cuando vuelve el foco / visibilidad
-  useEffect(() => {
-    const onFocus = () => {
-      if (!user) return
-      debug("window focus → reload subscription")
-      Promise.resolve(loadSubscription(user.uid)).catch(() => {})
-    }
-    const onVisibility = () => {
-      if (!user) return
-      if (document.visibilityState === "visible") {
-        debug("visibilitychange: visible → reload subscription")
-         
-        Promise.resolve(loadSubscription(user.uid)).catch(() => {})
-      }
-    }
-    window.addEventListener("focus", onFocus)
-    document.addEventListener("visibilitychange", onVisibility)
-    return () => {
-      window.removeEventListener("focus", onFocus)
-      document.removeEventListener("visibilitychange", onVisibility)
-    }
-  }, [loadSubscription, user])
+ // Dentro de DashboardContent
+useEffect(() => {
+  if (!user) return
+  console.debug("mount → loadSubscription() (user ok)", { uid: user.uid, email: user.email })
+  loadSubscription() // sin force:irá a memoria si existe
+}, [user, loadSubscription])
+
+useEffect(() => {
+  const onFocus = () => {
+    console.debug("window focus → reload subscription (force)")
+    loadSubscription({ force: true })
+  }
+  window.addEventListener("focus", onFocus)
+  return () => window.removeEventListener("focus", onFocus)
+}, [loadSubscription])
+
 
   // logs cuando cambie la sub o páginas
   useEffect(() => {
@@ -214,6 +212,7 @@ function DashboardContent() {
   }, [subscription])
 
   const handleCreateSite = () => {
+    
     debug("handleCreateSite() called", {
       subValid,
       reachedPagesLimit,
@@ -362,32 +361,7 @@ function DashboardContent() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
-            <Button
-              variant="outline"
-              size="icon"
-              title="Refrescar suscripción"
-              onClick={() => {
-                console.log("[UI] manual refresh → loadSubscription()")
-                if (!user) return
-                Promise.resolve(loadSubscription(user.uid)).catch((e) =>
-                console.warn("[UI] manual refresh error", e)
-                )
-              }}
-            >
-              
-          
-              <RefreshCw className="w-4 h-4" />
-            </Button>
-
-            {/* 🐞 Toggle Debug */}
-            <Button
-              variant={showDebug ? "default" : "outline"}
-              size="icon"
-              title="Toggle debug (D)"
-              onClick={() => setShowDebug((s) => !s)}
-            >
-              <Bug className="w-4 h-4" />
-            </Button>
+           
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
