@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -34,21 +34,30 @@ import {
   User,
   LogOut,
   Settings,
+  UploadCloud,
+  FileText,
+  Loader2,
+  CheckCircle2,
+  Bug,
+  RefreshCw,
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AuthGuard } from "@/components/auth-guard"
 import { useAuthStore } from "@/lib/auth-store"
+
+// ✅ usa SIEMPRE /subscriptions/ (no “suscriptions”)
 import { useSubscriptionStore } from "@/lib/subscription-store"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { TrialBanner } from "@/components/trial-banner"
 import { useTrialLimits } from "@/lib/utils/trial-limits"
 import { usePagesDashboard } from "@/hooks/use-pages-dashboard"
 import { Input } from "@/components/ui/input"
-import { UploadCloud, FileText } from "lucide-react"
-import { activateChatbot, deactivateChatbot } from "@/lib/chatbot/api"
-import { Loader2, CheckCircle2 } from "lucide-react"
 import Image from "next/image"
+
+// ✅ corrige rutas a “subscriptions”
+import PaywallModal from "@/components/suscriptions/paywall-modal"
+import { isSubscriptionValid, daysLeft } from "@/lib/suscriptions/helpers"
 
 export default function DashboardPage() {
   return (
@@ -57,6 +66,7 @@ export default function DashboardPage() {
     </AuthGuard>
   )
 }
+
 function ProfessionalPhotoReminder() {
   const [visible, setVisible] = useState(false)
 
@@ -79,10 +89,7 @@ function ProfessionalPhotoReminder() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              // Puedes llevar al usuario a una guía de ejemplo si tienes una
-              // router.push('/guia-foto')  // opcional
-            }}
+            onClick={() => console.log("[PhotoReminder] Ver consejos (placeholder)")}
           >
             Ver consejos
           </Button>
@@ -101,16 +108,16 @@ function ProfessionalPhotoReminder() {
   )
 }
 
-
 function DashboardContent() {
   const router = useRouter()
   const { user, signOut } = useAuthStore()
-  const { subscription, loadSubscription } = useSubscriptionStore()
+  const { subscription, loadSubscription, loading: subLoading, error: subError } = useSubscriptionStore()
   const { isInTrial, canCreateSite, getTrialLimitMessage } = useTrialLimits()
-
   const { pages: sites, loading, error: pagesError, remove } = usePagesDashboard()
 
-  const [isLoading, setIsLoading] = useState(true)
+  const [paywallOpen, setPaywallOpen] = useState(false)
+  const [paywallInfo, setPaywallInfo] = useState<string | null>(null)
+
   const [deleteDialog, setDeleteDialog] = useState<{ isOpen: boolean; site: any | null }>({
     isOpen: false,
     site: null,
@@ -127,30 +134,114 @@ function DashboardContent() {
   const [chatbotSuccess, setChatbotSuccess] = useState<string | null>(null)
 
   const [error, setError] = useState<string | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
 
-  console.log("[v0] Dashboard component mounted, user:", user?.displayName)
+  // ===== DEBUG =====
+  const [showDebug, setShowDebug] = useState(false)
+  const debug = (label: string, payload?: any) => {
+    console.debug(`[Dashboard] ${label}`, payload ?? "")
+  }
 
   useEffect(() => {
-    if (user) {
-      loadSubscription(user.uid)
-      setIsLoading(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "d") setShowDebug((s) => !s)
     }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+  // ===== DEBUG =====
+
+  // cargar suscripción al montar (cuando haya user)
+  useEffect(() => {
+    if (!user) return
+    debug("mount → loadSubscription() (user ok)", { uid: user.uid, email: user.email })
+    Promise.resolve(loadSubscription(user.uid)).catch((e) => console.warn("[Dashboard] loadSubscription error:", e))
   }, [user, loadSubscription])
+
+  // Refetch cuando vuelve el foco / visibilidad
+  useEffect(() => {
+    const onFocus = () => {
+      if (!user) return
+      debug("window focus → reload subscription")
+      Promise.resolve(loadSubscription(user.uid)).catch(() => {})
+    }
+    const onVisibility = () => {
+      if (!user) return
+      if (document.visibilityState === "visible") {
+        debug("visibilitychange: visible → reload subscription")
+         
+        Promise.resolve(loadSubscription(user.uid)).catch(() => {})
+      }
+    }
+    window.addEventListener("focus", onFocus)
+    document.addEventListener("visibilitychange", onVisibility)
+    return () => {
+      window.removeEventListener("focus", onFocus)
+      document.removeEventListener("visibilitychange", onVisibility)
+    }
+  }, [loadSubscription, user])
+
+  // logs cuando cambie la sub o páginas
+  useEffect(() => {
+    debug("subscription updated", subscription)
+    if (subError) console.warn("[Dashboard] subscription error:", subError)
+  }, [subscription, subError])
+  useEffect(() => {
+    debug("sites updated", sites)
+    if (pagesError) console.warn("[Dashboard] pages error:", pagesError)
+  }, [sites, pagesError])
 
   const openChatbotDialog = (site: any) => {
     setSelectedPdf(null)
     setChatbotDialog({ isOpen: true, site })
   }
 
-  // CAMBIAR closeChatbotDialog:
   const closeChatbotDialog = () => {
     if (isProcessingChatbot) return
     setChatbotDialog({ isOpen: false, site: null })
     setSelectedPdf(null)
     setProcessingLabel("")
     setChatbotError(null)
-    setChatbotSuccess(null) // +++ limpiar éxito
+    setChatbotSuccess(null)
+  }
+
+  // 👉 límite de páginas: 1
+  const reachedPagesLimit = (sites?.length || 0) >= 1
+
+  const subValid = useMemo(() => {
+    const v = isSubscriptionValid(subscription)
+    debug("isSubscriptionValid()", { result: v, raw: subscription })
+    return v
+  }, [subscription])
+
+  const handleCreateSite = () => {
+    debug("handleCreateSite() called", {
+      subValid,
+      reachedPagesLimit,
+      isInTrial,
+      canCreateSite,
+      sitesCount: sites?.length ?? 0,
+    })
+
+    if (!subValid) {
+      setPaywallInfo(null)
+      setPaywallOpen(true)
+      debug("→ paywall (suscripción inválida/ausente)")
+      return
+    }
+    if (reachedPagesLimit) {
+      setPaywallInfo("Tu plan actual permite crear 1 página. Contáctanos si deseas ampliar el límite.")
+      setPaywallOpen(true)
+      debug("→ paywall (límite de páginas alcanzado)")
+      return
+    }
+    if (!canCreateSite) {
+      const msg = getTrialLimitMessage("create")
+      setError(msg)
+      debug("→ blocked by trial limits", { msg })
+      return
+    }
+    debug("→ push /onboarding")
+    router.push("/onboarding")
   }
 
   const onPdfSelect: React.ChangeEventHandler<HTMLInputElement> = (e) => {
@@ -163,7 +254,6 @@ function DashboardContent() {
     setSelectedPdf(file)
   }
 
-  // CAMBIAR handleActivateOrAppend (quitar closeChatbotDialog en el try)
   const handleActivateOrAppend = async () => {
     if (!selectedPdf) {
       setChatbotError("Selecciona un PDF antes de continuar.")
@@ -175,16 +265,20 @@ function DashboardContent() {
     }
 
     setChatbotError(null)
-    setChatbotSuccess(null) // +++ limpiar éxito previo
+    setChatbotSuccess(null)
     setProcessingLabel("Subiendo PDF… Esto puede tardar unos segundos.")
     setIsProcessingChatbot(true)
     try {
+      const { activateChatbot } = await import("@/lib/chatbot/api")
+      debug("chatbot → activateChatbot()", {
+        nickname: chatbotDialog.site.nickname,
+        file: { name: selectedPdf.name, size: selectedPdf.size },
+      })
       await activateChatbot(chatbotDialog.site.nickname, selectedPdf)
-      chatbotDialog.site.chatbotActive = true // UI optimista
-      setChatbotSuccess("✅ El PDF se subió y el chatbot se actualizó correctamente.") // +++ éxito
-      // opcional: mantener el archivo seleccionado o limpiarlo
-      // setSelectedPdf(null)
+      chatbotDialog.site.chatbotActive = true
+      setChatbotSuccess("✅ El PDF se subió y el chatbot se actualizó correctamente.")
     } catch (err: any) {
+      debug("chatbot activate error", err)
       setChatbotError(err?.message || "Ocurrió un problema al procesar el PDF.")
     } finally {
       setIsProcessingChatbot(false)
@@ -192,7 +286,6 @@ function DashboardContent() {
     }
   }
 
-  // CAMBIAR handleDeactivateAndPurge (quitar closeChatbotDialog en el try)
   const handleDeactivateAndPurge = async () => {
     if (!chatbotDialog.site?.nickname) {
       setChatbotError("No se encontró el nickname del sitio.")
@@ -200,14 +293,17 @@ function DashboardContent() {
     }
 
     setChatbotError(null)
-    setChatbotSuccess(null) // +++ limpiar éxito previo
+    setChatbotSuccess(null)
     setProcessingLabel("Eliminando información del chatbot…")
     setIsProcessingChatbot(true)
     try {
+      const { deactivateChatbot } = await import("@/lib/chatbot/api")
+      debug("chatbot → deactivateChatbot()", { nickname: chatbotDialog.site.nickname })
       await deactivateChatbot(chatbotDialog.site.nickname)
-      chatbotDialog.site.chatbotActive = false // UI optimista
-      setChatbotSuccess("✅ Se eliminó toda la información del chatbot correctamente.") // +++ éxito
+      chatbotDialog.site.chatbotActive = false
+      setChatbotSuccess("✅ Se eliminó toda la información del chatbot correctamente.")
     } catch (err: any) {
+      debug("chatbot deactivate error", err)
       setChatbotError(err?.message || "No se pudo eliminar la información del chatbot.")
     } finally {
       setIsProcessingChatbot(false)
@@ -217,33 +313,27 @@ function DashboardContent() {
 
   const handleDeleteSite = async (site: any) => {
     try {
-      setIsDeleting(true)
-      await remove(site.id) // ⬅️ usar hook
+      console.debug("[Dashboard] deleting site", { siteId: site.id })
+      await remove(site.id)
       setDeleteDialog({ isOpen: false, site: null })
     } catch (e) {
+      console.warn("[Dashboard] delete site error", e)
       setError("No se pudo eliminar la página")
-    } finally {
-      setIsDeleting(false)
     }
-  }
-
-  const handleCreateSite = () => {
-    if (!canCreateSite) {
-      setError(getTrialLimitMessage("create"))
-      return
-    }
-    router.push("/onboarding")
   }
 
   const handleSignOut = () => {
+    console.debug("[Dashboard] signOut()")
     signOut()
     router.push("/")
   }
+
   const handleDropdownClick = (action: string, siteId?: string) => {
-    console.log("[v0] Dropdown action:", action, "for site:", siteId)
+    console.debug("[Dashboard] dropdown", { action, siteId })
   }
 
-  if (isLoading) {
+  // Spinner mientras carga suscripción
+  if (subLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -272,15 +362,36 @@ function DashboardContent() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
+            <Button
+              variant="outline"
+              size="icon"
+              title="Refrescar suscripción"
+              onClick={() => {
+                console.log("[UI] manual refresh → loadSubscription()")
+                if (!user) return
+                Promise.resolve(loadSubscription(user.uid)).catch((e) =>
+                console.warn("[UI] manual refresh error", e)
+                )
+              }}
+            >
+              
+          
+              <RefreshCw className="w-4 h-4" />
+            </Button>
+
+            {/* 🐞 Toggle Debug */}
+            <Button
+              variant={showDebug ? "default" : "outline"}
+              size="icon"
+              title="Toggle debug (D)"
+              onClick={() => setShowDebug((s) => !s)}
+            >
+              <Bug className="w-4 h-4" />
+            </Button>
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="flex items-center gap-2"
-                  onClick={() => console.log("[v0] Profile dropdown clicked")}
-                >
+                <Button variant="ghost" size="sm" className="flex items-center gap-2">
                   {user?.photoURL ? (
                     <img
                       src={user.photoURL}
@@ -314,12 +425,6 @@ function DashboardContent() {
                   </div>
                 </div>
                 <DropdownMenuSeparator />
-                {/* <DropdownMenuItem asChild>
-                  <Link href="/app/billing" onClick={() => handleDropdownClick("billing")}>
-                    <Settings className="w-4 h-4 mr-2" />
-                    Facturación
-                  </Link>
-                </DropdownMenuItem> */}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => {
@@ -336,6 +441,61 @@ function DashboardContent() {
         </div>
       </header>
 
+      {/* Debug panel */}
+      {showDebug && (
+        <div className="container mx-auto px-4 mt-4">
+          <Card className="border-dashed">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bug className="w-4 h-4" /> Debug
+              </CardTitle>
+              <CardDescription>Estado actual del gating y datos recibidos</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                <div className="rounded-md border p-3">
+                  <div className="font-medium mb-1">Flags</div>
+                  <pre className="text-xs whitespace-pre-wrap">
+{JSON.stringify(
+  {
+    subValid,
+    isInTrial,
+    canCreateSite,
+    reachedPagesLimit,
+    sitesCount: sites?.length ?? 0,
+    daysLeft: subscription ? daysLeft(subscription) : null,
+    subLoading,
+    subError,
+  },
+  null,
+  2
+)}
+                  </pre>
+                </div>
+                <div className="rounded-md border p-3">
+                  <div className="font-medium mb-1">Subscription</div>
+                  <pre className="text-xs whitespace-pre-wrap">
+{JSON.stringify(subscription, null, 2)}
+                  </pre>
+                </div>
+              </div>
+              {pagesError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>Error páginas: {String(pagesError)}</AlertDescription>
+                </Alert>
+              )}
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Trial Banner */}
       {isInTrial && (
         <div className="container mx-auto px-4 py-4">
@@ -343,8 +503,25 @@ function DashboardContent() {
         </div>
       )}
 
+      {/* Aviso de expiración */}
+      {subscription && isSubscriptionValid(subscription) && daysLeft(subscription) <= 7 && (
+        <div className="container mx-auto px-4 py-3">
+          <Alert>
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              Tu suscripción vence en{" "}
+              <strong>
+                {daysLeft(subscription)} {daysLeft(subscription) === 1 ? "día" : "días"}
+              </strong>
+              . Si deseas renovarla, contáctanos por WhatsApp.
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
+
       <div className="container mx-auto px-4 py-8">
         <ProfessionalPhotoReminder />
+
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
           <div>
@@ -352,12 +529,23 @@ function DashboardContent() {
             <p className="text-muted-foreground">Gestiona y edita tus páginas web</p>
           </div>
 
-          <Button onClick={handleCreateSite} disabled={!canCreateSite} className="w-full sm:w-auto">
+          {/* Gating dentro del handler */}
+          <Button onClick={handleCreateSite} className="w-full sm:w-auto">
             <Plus className="w-4 h-4 mr-2" />
             <span className="hidden sm:inline">Crear Nueva Página</span>
             <span className="sm:hidden">Crear Página</span>
           </Button>
         </div>
+
+        {/* Límite de 1 página */}
+        {reachedPagesLimit && (
+          <Alert className="mb-6">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              Tu plan permite crear <strong>1 página</strong>. Si necesitas más, escríbenos y ampliamos tu plan.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Trial Limit Warning */}
         {!canCreateSite && isInTrial && (
@@ -369,7 +557,6 @@ function DashboardContent() {
 
         {/* Sites Grid */}
         {loading ? (
-          // 🔄 Loader de páginas (mobile-first)
           <div className="flex items-center justify-center py-16 sm:py-24">
             <div
               className="h-8 w-8 sm:h-10 sm:w-10 rounded-full animate-spin border-2 border-muted-foreground/30 border-t-primary"
@@ -475,9 +662,7 @@ function DashboardContent() {
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className="text-destructive"
-                              disabled={isDeleting && deleteDialog.site?.id === site.id}
                               onClick={() => {
-                                console.log("[v0] Delete clicked for site:", site.id)
                                 handleDropdownClick("delete", site.id)
                                 setDeleteDialog({ isOpen: true, site: site })
                               }}
@@ -546,7 +731,6 @@ function DashboardContent() {
             </p>
             <Button
               onClick={() => {
-                console.log("[v0] Custom plan WhatsApp clicked")
                 const message =
                   "¡Hola! Me interesa el plan *A Medida*. ¿Podrían contarme más sobre las opciones disponibles?"
                 const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
@@ -605,15 +789,10 @@ function DashboardContent() {
               </div>
             </div>
 
-            {/* Input de archivo (visible siempre para facilitar “Agregar más info”) */}
+            {/* Input de archivo */}
             <div className="grid gap-2">
               <label className="text-sm font-medium">Archivo PDF</label>
-              <Input
-                type="file"
-                accept="application/pdf"
-                onChange={onPdfSelect}
-                disabled={isProcessingChatbot}
-              />
+              <Input type="file" accept="application/pdf" onChange={onPdfSelect} disabled={isProcessingChatbot} />
               {selectedPdf && (
                 <p className="text-xs text-muted-foreground">
                   Seleccionado: <strong>{selectedPdf.name}</strong>
@@ -690,25 +869,21 @@ function DashboardContent() {
       <Dialog
         open={deleteDialog.isOpen}
         onOpenChange={(open) => {
-          if (isDeleting) return; // no cerrar mientras borra
-          console.log("[v0] Delete dialog state changed:", open)
-          setDeleteDialog(prev => ({ isOpen: open, site: open ? prev.site : null }))
+          if (!open) setDeleteDialog((prev) => ({ isOpen: false, site: null }))
         }}
       >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>¿Eliminar sitio web?</DialogTitle>
             <DialogDescription>
-              Esta acción no se puede deshacer. Se eliminará permanentemente "{deleteDialog.site?.data.name}" y todos
+              Esta acción no se puede deshacer. Se eliminará permanentemente "{deleteDialog.site?.data?.name}" y todos
               sus datos.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
               variant="outline"
-              disabled={isDeleting}
               onClick={() => {
-                console.log("[v0] Delete dialog cancelled")
                 setDeleteDialog({ isOpen: false, site: null })
               }}
             >
@@ -716,27 +891,24 @@ function DashboardContent() {
             </Button>
             <Button
               variant="destructive"
-              disabled={!deleteDialog.site || isDeleting}
+              disabled={!deleteDialog.site}
               onClick={() => {
-                console.log("[v0] Delete confirmed for site:", deleteDialog.site?.id)
                 deleteDialog.site && handleDeleteSite(deleteDialog.site)
               }}
             >
-              {isDeleting ? (
-                <span className="inline-flex items-center gap-2">
-                  <span
-                    className="h-4 w-4 rounded-full animate-spin border-2 border-muted-foreground/30 border-t-current"
-                    aria-hidden
-                  />
-                  Eliminando…
-                </span>
-              ) : (
-                "Eliminar"
-              )}
+              Eliminar
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* 🚀 Modal de Paywall */}
+      <PaywallModal
+        open={paywallOpen}
+        onClose={() => setPaywallOpen(false)}
+        phoneE164="+59175074999"
+        infoText={paywallInfo ?? undefined}
+      />
     </div>
   )
 }

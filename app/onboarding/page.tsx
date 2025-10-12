@@ -16,6 +16,7 @@ import { useSubscriptionStore } from "@/lib/subscription-store"
 import { AuthGuard } from "@/components/auth-guard"
 import { validateNickname } from "@/lib/utils/validation"
 import { pagesApi } from "@/lib/api/pages"
+import { SubscriptionGuard } from "@/components/suscriptions/suscription-guard"
 
 // ─────────────────────────────────────────────────────────────
 // Si en el futuro agregas shadcn/ui hover-card, puedes volver a usarlo.
@@ -30,8 +31,10 @@ const STEPS = [
 
 export default function OnboardingPage() {
   return (
-    <AuthGuard>
-      <OnboardingContent />
+     <AuthGuard>
+      <SubscriptionGuard>
+        <OnboardingContent />
+      </SubscriptionGuard>
     </AuthGuard>
   )
 }
