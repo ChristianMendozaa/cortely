@@ -25,7 +25,7 @@ export default function PaywallModal({ open, onClose, phoneE164, infoText }: Pay
 
   const openWhatsApp = React.useCallback(() => {
     const msg =
-      "¡Hola! Quiero activar o renovar mi suscripción en Crea Tendencia. ¿Me ayudan por favor?"
+      "¡Hola! Quiero activar o renovar mi suscripción en Cortely. ¿Me ayudan por favor?"
     const url = `https://wa.me/${phoneE164.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`
     window.open(url, "_blank", "noopener,noreferrer")
   }, [phoneE164])

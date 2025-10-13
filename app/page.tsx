@@ -18,14 +18,14 @@ export default function HomePage() {
             <div className="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden">
               <Image
                 src="/favicon.ico"
-                alt="Crea Tendencia"
+                alt="Cortely"
                 width={40}
                 height={40}
                 className="w-10 h-10 object-contain"
                 priority
               />
             </div>
-            <span className="font-bold text-xl">Crea Tendencia</span>
+            <span className="font-bold text-xl">Cortely</span>
           </div>
 
           <nav className="hidden md:flex items-center gap-6">
@@ -57,14 +57,14 @@ export default function HomePage() {
           {/* Izquierda: texto */}
           <div className="flex-1 min-w-0">
             <Badge variant="secondary" className="mb-3">Pruebalo gratis</Badge>
-
+            
             <h1 className="text-3xl md:text-6xl font-bold mb-4">
-              Crea tu página web profesional en <span className="text-primary">minutos</span>
+              Crea la web de tu <span className="text-primary">despacho jurídico</span> en minutos
             </h1>
 
             <p className="text-base md:text-xl text-muted-foreground mb-6 md:max-w-2xl">
-              Diseña, personaliza y publica tu página web sin conocimientos técnicos.
-              Perfecto para negocios, emprendedores y profesionales.
+              Diseña, personaliza y publica tu página profesional sin conocimientos técnicos.
+              Pensado para <strong>abogados independientes</strong>, <strong>estudios jurídicos</strong> y <strong>firmas legales</strong>.
             </p>
 
             <div className="flex flex-wrap gap-3">
@@ -86,7 +86,7 @@ export default function HomePage() {
           <div className="flex-none">
             <Image
               src="/logo.png"
-              alt="Logo Crea Tendencia"
+              alt="Logo Cortely"
               width={140}   // tamaño en móvil
               height={140}
               className="object-contain md:w-[300px] md:h-[300px]"
@@ -181,7 +181,7 @@ export default function HomePage() {
                 <CardTitle className="text-2xl">Página + Chatbot</CardTitle>
                 <CardDescription>Para negocios que quieren más</CardDescription>
                 <div className="mt-4">
-                  <span className="text-3xl font-bold">$49</span>
+                  <span className="text-3xl font-bold">Bs. 1200</span>
                   <span className="text-muted-foreground">/mes</span>
                 </div>
               </CardHeader>
@@ -273,7 +273,7 @@ export default function HomePage() {
       <section id="examples" className="py-20 px-4 bg-muted/30">
         <div className="container mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Páginas reales creadas con Crea Tendencia</h2>
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Páginas reales creadas con Cortely</h2>
             <p className="text-xl text-muted-foreground">Inspírate con estos ejemplos de nuestros usuarios</p>
           </div>
 
@@ -380,14 +380,14 @@ export default function HomePage() {
                 <div className="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden">
                   <Image
                     src="/favicon.ico"
-                    alt="Crea Tendencia"
+                    alt="Cortely"
                     width={30}
                     height={30}
                     className="w-8 h-8 object-contain"
                     priority
                   />
                 </div>
-                <span className="font-bold text-xl">Crea Tendencia</span>
+                <span className="font-bold text-xl">Cortely</span>
               </div>
               <p className="text-sm text-muted-foreground">
                 La forma más fácil de crear tu presencia online profesional.
@@ -415,26 +415,22 @@ export default function HomePage() {
               </ul>
             </div>
 
+            {/* Soporte */}
             <div>
               <h4 className="font-semibold mb-4">Soporte</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li>
-                  <Link href="#" className="hover:text-foreground">
+                  <Link href="/ayuda" className="hover:text-foreground">
                     Centro de Ayuda
-                  </Link>
-                </li>
-                <li>
-                  <Link href="#" className="hover:text-foreground">
-                    Tutoriales
                   </Link>
                 </li>
                 <li>
                   <button
                     className="hover:text-foreground"
                     onClick={() => {
-                      const message = "¡Hola! Necesito ayuda con Crea Tendencia"
-                      const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
-                      window.open(whatsappUrl, "_blank")
+                      const message = "¡Hola! Necesito ayuda con Cortely";
+                      const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`;
+                      window.open(whatsappUrl, "_blank");
                     }}
                   >
                     WhatsApp
@@ -443,21 +439,22 @@ export default function HomePage() {
               </ul>
             </div>
 
+            {/* Legal */}
             <div>
               <h4 className="font-semibold mb-4">Legal</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li>
-                  <Link href="#" className="hover:text-foreground">
+                  <Link href="/legal/terminos" className="hover:text-foreground">
                     Términos
                   </Link>
                 </li>
                 <li>
-                  <Link href="#" className="hover:text-foreground">
+                  <Link href="/legal/privacidad" className="hover:text-foreground">
                     Privacidad
                   </Link>
                 </li>
                 <li>
-                  <Link href="#" className="hover:text-foreground">
+                  <Link href="/legal/cookies" className="hover:text-foreground">
                     Cookies
                   </Link>
                 </li>
@@ -466,7 +463,7 @@ export default function HomePage() {
           </div>
 
           <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
-            <p>&copy; 2024 Crea Tendencia. Todos los derechos reservados.</p>
+            <p>&copy; 2025 Cortely. Todos los derechos reservados.</p>
           </div>
         </div>
       </footer>
