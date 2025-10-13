@@ -312,7 +312,7 @@ export default function PricingPage() {
           <Button
             size="lg"
             onClick={() => {
-              const message = "¡Hola! Tengo algunas preguntas sobre los planes de Crea Tendencia. ¿Podrían ayudarme?"
+              const message = "¡Hola! Tengo algunas preguntas sobre los planes de Cortely. ¿Podrían ayudarme?"
               const whatsappUrl = `https://wa.me/+59175074999?text=${encodeURIComponent(message)}`
               window.open(whatsappUrl, "_blank")
             }}

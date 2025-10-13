@@ -161,22 +161,27 @@ function DashboardContent() {
 
 
   // Refetch cuando vuelve el foco / visibilidad
- // Dentro de DashboardContent
-useEffect(() => {
-  if (!user) return
-  console.debug("mount → loadSubscription() (user ok)", { uid: user.uid, email: user.email })
-  loadSubscription() // sin force:irá a memoria si existe
-}, [user, loadSubscription])
+  useEffect(() => {
+    const onFocus = () => {
+      if (!user) return
+      debug("window focus → reload subscription")
+      Promise.resolve(loadSubscription(user.uid)).catch(() => { })
+    }
+    const onVisibility = () => {
+      if (!user) return
+      if (document.visibilityState === "visible") {
+        debug("visibilitychange: visible → reload subscription")
 
-useEffect(() => {
-  const onFocus = () => {
-    console.debug("window focus → reload subscription (force)")
-    loadSubscription({ force: true })
-  }
-  window.addEventListener("focus", onFocus)
-  return () => window.removeEventListener("focus", onFocus)
-}, [loadSubscription])
-
+        Promise.resolve(loadSubscription(user.uid)).catch(() => { })
+      }
+    }
+    window.addEventListener("focus", onFocus)
+    document.addEventListener("visibilitychange", onVisibility)
+    return () => {
+      window.removeEventListener("focus", onFocus)
+      document.removeEventListener("visibilitychange", onVisibility)
+    }
+  }, [loadSubscription, user])
 
   // logs cuando cambie la sub o páginas
   useEffect(() => {
@@ -349,19 +354,44 @@ useEffect(() => {
             <div className="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden">
               <Image
                 src="/favicon.ico"
-                alt="Crea Tendencia"
+                alt="Cortely"
                 width={40}
                 height={40}
                 className="w-10 h-10 object-contain"
                 priority
               />
             </div>
-            <span className="font-bold text-xl hidden sm:inline">Crea Tendencia</span>
+            <span className="font-bold text-xl hidden sm:inline">Cortely</span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
-           
+            {/* <Button
+              variant="outline"
+              size="icon"
+              title="Refrescar suscripción"
+              onClick={() => {
+                console.log("[UI] manual refresh → loadSubscription()")
+                if (!user) return
+                Promise.resolve(loadSubscription(user.uid)).catch((e) =>
+                console.warn("[UI] manual refresh error", e)
+                )
+              }}
+            >
+              
+          
+              <RefreshCw className="w-4 h-4" />
+            </Button> */}
+
+            {/* 🐞 Toggle Debug */}
+            {/* <Button
+              variant={showDebug ? "default" : "outline"}
+              size="icon"
+              title="Toggle debug (D)"
+              onClick={() => setShowDebug((s) => !s)}
+            >
+              <Bug className="w-4 h-4" />
+            </Button> */}
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -398,7 +428,13 @@ useEffect(() => {
                     <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
                   </div>
                 </div>
-                <DropdownMenuSeparator />
+                {/* <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/app/billing" onClick={() => handleDropdownClick("billing")}>
+                    <Settings className="w-4 h-4 mr-2" />
+                    Facturación
+                  </Link>
+                </DropdownMenuItem> */}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => {
@@ -430,26 +466,26 @@ useEffect(() => {
                 <div className="rounded-md border p-3">
                   <div className="font-medium mb-1">Flags</div>
                   <pre className="text-xs whitespace-pre-wrap">
-{JSON.stringify(
-  {
-    subValid,
-    isInTrial,
-    canCreateSite,
-    reachedPagesLimit,
-    sitesCount: sites?.length ?? 0,
-    daysLeft: subscription ? daysLeft(subscription) : null,
-    subLoading,
-    subError,
-  },
-  null,
-  2
-)}
+                    {JSON.stringify(
+                      {
+                        subValid,
+                        isInTrial,
+                        canCreateSite,
+                        reachedPagesLimit,
+                        sitesCount: sites?.length ?? 0,
+                        daysLeft: subscription ? daysLeft(subscription) : null,
+                        subLoading,
+                        subError,
+                      },
+                      null,
+                      2
+                    )}
                   </pre>
                 </div>
                 <div className="rounded-md border p-3">
                   <div className="font-medium mb-1">Subscription</div>
                   <pre className="text-xs whitespace-pre-wrap">
-{JSON.stringify(subscription, null, 2)}
+                    {JSON.stringify(subscription, null, 2)}
                   </pre>
                 </div>
               </div>
@@ -516,7 +552,7 @@ useEffect(() => {
           <Alert className="mb-6">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              Tu plan permite crear <strong>1 página</strong>. Si necesitas más, escríbenos y ampliamos tu plan.
+              Tu plan permite crear <strong>1 página</strong> Si necesitas más, escríbenos y ampliamos tu plan.
             </AlertDescription>
           </Alert>
         )}
@@ -540,7 +576,10 @@ useEffect(() => {
             <span className="sr-only">Cargando páginas…</span>
           </div>
         ) : sites.length === 0 ? (
-          <Card className="text-center py-12">
+          <Card
+            key={site.id}
+            className="group hover:shadow-lg transition-shadow overflow-hidden"
+          >
             <CardContent>
               <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
                 <Globe className="w-8 h-8 text-muted-foreground" />
@@ -563,33 +602,25 @@ useEffect(() => {
               return (
                 <Card key={site.id} className="group hover:shadow-lg transition-shadow">
                   <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
                       <div className="flex-1 min-w-0">
                         <CardTitle className="text-lg truncate">{site.data.name}</CardTitle>
-                        <CardDescription className="truncate">https://createndencia.app/{site.nickname}</CardDescription>
+                        <CardDescription className="truncate break-words">
+                          cortely.com/{site.nickname}
+                        </CardDescription>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <Badge
-                          variant={
-                            site.status === "published" ? "default" : site.status === "paused" ? "secondary" : "outline"
-                          }
+                          variant={site.status === "published" ? "default" : site.status === "paused" ? "secondary" : "outline"}
+                          className="max-w-full"
                         >
-                          {site.status === "published"
-                            ? "Publicado"
-                            : site.status === "paused"
-                              ? "En pausa"
-                              : "Borrador"}
+                          {site.status === "published" ? "Publicado" : site.status === "paused" ? "En pausa" : "Borrador"}
                         </Badge>
 
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={() => console.log("[v0] Site options dropdown clicked for:", site.id)}
-                            >
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
                               <MoreVertical className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>

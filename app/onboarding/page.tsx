@@ -207,7 +207,7 @@ function OnboardingContent() {
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
               <Globe className="w-5 h-5 text-primary-foreground" />
             </div>
-            <span className="font-bold text-xl">Crea Tendencia</span>
+            <span className="font-bold text-xl">Cortely</span>
           </div>
 
           <div className="flex items-center gap-4">
@@ -291,14 +291,14 @@ function OnboardingContent() {
                 {/* Preview URL */}
                 <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground" aria-live="polite">
                   <span className="font-mono break-all">
-                    https://createndencia.app/<span className="text-foreground">{formData.nickname || "mi-negocio"}</span>
+                    cortely.com/<span className="text-foreground">{formData.nickname || "mi-negocio"}</span>
                   </span>
                 </div>
 
                 {/* Prefijo + input (mobile-first) */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                   <span className="text-sm text-muted-foreground font-mono shrink-0">
-                    https://createndencia.app/
+                    cortely.com/
                   </span>
 
                   <div className="relative flex-1 min-w-0">
@@ -505,7 +505,7 @@ function NicknameHelp() {
             El <strong>nickname</strong> es el nombre que aparecerá en tu dirección web:
           </p>
           <div className="rounded-md bg-muted px-2 py-1 font-mono text-xs break-all">
-            https://createndencia.app/<span className="text-foreground">tu-nombre</span>
+            cortely.com/<span className="text-foreground">tu-nombre</span>
           </div>
           <ul className="mt-2 list-disc pl-4 space-y-1 text-xs text-muted-foreground">
             <li>Sin espacios ni mayúsculas</li>

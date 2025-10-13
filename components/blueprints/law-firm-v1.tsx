@@ -532,7 +532,7 @@ He leído y acepto la política de privacidad: ${form.privacy ? "Sí" : "No"}`
               <button
                 type="button"
                 aria-label="Editar imagen de fondo (hero)"
-                className="absolute inset-0 z-10 group cursor-pointer"
+                className="absolute inset-0 z-30 md:hidden"
                 onClick={() =>
                   openEditModal(
                     "image",
@@ -541,18 +541,35 @@ He leído y acepto la política de privacidad: ${form.privacy ? "Sí" : "No"}`
                     "Imagen de fondo (hero)"
                   )
                 }
+              />
+            )}
+            {/* Botón flotante visible en todas las pantallas */}
+            {isEditing && (
+              <button
+                type="button"
+                onClick={() =>
+                  openEditModal(
+                    "image",
+                    "content.hero.backgroundImage",
+                    hero?.backgroundImage,
+                    "Imagen de fondo (hero)"
+                  )
+                }
+                className="absolute top-3 right-3 z-40 px-2 py-1 text-xs rounded-md
+                          bg-black/60 text-white backdrop-blur border border-white/20"
               >
-                {/* Indicador visual al pasar el mouse */}
-                <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <div className="bg-white text-gray-900 p-1 rounded shadow-lg">
-                    <EditIcon />
-                  </div>
-                </div>
+                Cambiar portada
               </button>
             )}
 
             {/* Contenido sobre el hotspot (clickeable normalmente) */}
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
+            <div
+              className={
+                `container mx-auto px-4 sm:px-6 lg:px-8 relative z-20
+                pt-24 sm:pt-32 md:pt-40      /* <-- separa el título del navbar */
+                ${isEditing ? 'pointer-events-none md:pointer-events-auto' : ''}`
+              }
+            >
               <div className="max-w-5xl mx-auto text-center">
                 <EditableElement type="text" field="content.hero.title" value={content.hero.title} title="Nombre de la firma">
                   <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold mb-6 text-white">{content.hero.title}</h1>
@@ -1600,7 +1617,7 @@ He leído y acepto la política de privacidad: ${form.privacy ? "Sí" : "No"}`
             objectSchema={editModal.objectSchema}
             imageMode="id"
             imageValueToUrl={toImgUrl}
-            onUploadImage={uploadImageFromBlueprint}   // 👈 ¡ESTO FALTABA!
+            onUploadImage={uploadImageFromBlueprint}
           />
         </div>
     

@@ -1008,7 +1008,7 @@ He leído y acepto la política de privacidad: ${v.privacy ? "Sí" : "No"}`
                           fields: [
                             { key: "image", label: "Imagen", type: "image" },
                             { key: "title", label: "Título" },
-                            { key: "year", label: "Año", placeholder: "2024" },
+                            { key: "year", label: "Año", placeholder: "2025" },
                             { key: "description", label: "Descripción", type: "textarea" },
                           ],
                         },

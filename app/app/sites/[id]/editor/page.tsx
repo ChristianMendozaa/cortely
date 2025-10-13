@@ -360,7 +360,7 @@ function EditorContent() {
       })
       setHasUnsavedChanges(false)
       setSaveState("saved")
-      setSuccessMessage(`¡Sitio publicado! Tu página está online en https://createndencia.app/${pub.nickname}`)
+      setSuccessMessage(`¡Sitio publicado! Tu página está online en cortely.com/${pub.nickname}`)
       setTimeout(() => setSuccessMessage(""), 5000)
     } catch (e) {
       console.error(e)
@@ -415,7 +415,7 @@ function EditorContent() {
 
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold truncate">{currentSite.data.name}</h1>
-              <p className="text-sm text-muted-foreground truncate">https://createndencia.app/{currentSite.nickname}</p>
+              <p className="text-sm text-muted-foreground truncate">cortely.com/{currentSite.nickname}</p>
             </div>
 
             <Badge variant={currentSite.status === "published" ? "default" : "secondary"} className="flex-shrink-0">
@@ -431,7 +431,7 @@ function EditorContent() {
 
             {/* Botón Guardar + tooltip */}
             <div className="relative group">
-              <Button
+              {/* <Button
                 variant="outline"
                 size="sm"
                 onClick={handleSave}
@@ -441,7 +441,7 @@ function EditorContent() {
                 <span className="hidden sm:inline ml-2">
                   {isSaving ? "Guardando..." : "Guardar"}
                 </span>
-              </Button>
+              </Button> */}
               <HelpBubble>
                 <strong>Guardar</strong> almacena tus cambios como <em>borrador</em>.
                 Tu sitio aún <u>no</u> es visible para tus visitantes.
@@ -455,9 +455,9 @@ function EditorContent() {
                 onClick={handlePublish}
                 disabled={isLoading || !canPublishSite || hasUnsavedChanges || saveState === "dirty" || saveState === "saving"}
               >
-                <GlobeIcon />
-                <span className="hidden sm:inline ml-2">{isLoading ? "Publicando..." : "Publicar"}</span>
+                {isLoading ? "Publicando..." : "Publicar"}
               </Button>
+
               <HelpBubble side="right">
                 <strong>Publicar</strong> hace visibles los cambios a todos.
                 Si ves este botón deshabilitado, <em>primero guarda</em> los cambios.
@@ -601,7 +601,7 @@ function EditorContent() {
                         onClick={() => window.open(`/${currentSite.nickname}`, "_blank")}
                       >
                         <ExternalLinkIcon />
-                        <span className="ml-2">https://createndencia.app/{currentSite.nickname}</span>
+                        <span className="ml-2">cortely.com/{currentSite.nickname}</span>
                       </Button>
                     </div>
                   </>
