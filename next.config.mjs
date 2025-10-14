@@ -13,25 +13,25 @@ const nextConfig = {
     return [
       // AUTH
       { source: "/api/auth/session/:path*", destination: `${AUTH}/auth/session/:path*` },
-      { source: "/api/auth/email/:path*",   destination: `${AUTH}/auth/email/:path*` },
-      { source: "/api/auth/google/:path*",  destination: `${AUTH}/auth/google/:path*` },
-      { source: "/api/auth/token/:path*",   destination: `${AUTH}/auth/token/:path*` },
-      { source: "/api/auth/users/:path*",   destination: `${AUTH}/users/:path*` },
+      { source: "/api/auth/email/:path*", destination: `${AUTH}/auth/email/:path*` },
+      { source: "/api/auth/google/:path*", destination: `${AUTH}/auth/google/:path*` },
+      { source: "/api/auth/token/:path*", destination: `${AUTH}/auth/token/:path*` },
+      { source: "/api/auth/users/:path*", destination: `${AUTH}/users/:path*` },
 
       // PAGES
-      { source: "/api/pages",               destination: `${PAGES}/pages` },
-      { source: "/api/pages/:path*",        destination: `${PAGES}/:path*` },
-      { source: "/api/nicknames/:path*",    destination: `${PAGES}/public/nicknames/:path*` },
-      { source: "/api/events/:path*",       destination: `${PAGES}/events/:path*` },
+      { source: "/api/pages", destination: `${PAGES}/pages` },
+      { source: "/api/pages/:path*", destination: `${PAGES}/:path*` },
+      { source: "/api/nicknames/:path*", destination: `${PAGES}/public/nicknames/:path*` },
+      { source: "/api/events/:path*", destination: `${PAGES}/events/:path*` },
 
       // CHATBOT
-      { source: "/api/chatbot/activate",    destination: `${CHATBOT}/chatbot/activate` },
-      { source: "/api/chatbot/deactivate",  destination: `${CHATBOT}/chatbot/deactivate` },
-      { source: "/api/chatbot/chat",        destination: `${CHATBOT}/chat` },
+      { source: "/api/chatbot/activate", destination: `${CHATBOT}/chatbot/activate` },
+      { source: "/api/chatbot/deactivate", destination: `${CHATBOT}/chatbot/deactivate` },
+      { source: "/api/chatbot/chat", destination: `${CHATBOT}/chat` },
 
-      // SUBSCRIPTIONS (👈 nuevo)
-      // /api/subscriptions/* → http://localhost:8000/subscriptions/*
+      // SUBSCRIPTIONS
       { source: "/api/subscriptions/:path*", destination: `${SUBS}/subscriptions/:path*` },
+
     ]
   },
 
