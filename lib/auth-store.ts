@@ -39,7 +39,7 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       isLoading: false,
-      error: undefined,
+      error: undefined, 
       bootstrapped: false,
 
       clearError: () => set({ error: undefined }),
